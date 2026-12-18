@@ -1,14 +1,26 @@
 # UNTER DRUCK · 01 Blackout
 
-The Raspberry Pi runs the offline mission and ERIKA's voice. An Arduino Uno reports panel switches over USB serial. The game never sends a serial command. Lamp and meter control are disabled.
+The Raspberry Pi hosts the offline mission. The simulator runs the same mission on a computer without any hardware. The panel has 12 wired selectors and eight wired lamps. The four instrument windows are unwired. Physical USB support is receive-only until the installed firmware and lamp commands are verified.
 
 ## Try the board simulator
 
 Double-click **Board Simulator.cmd** on Windows or run `python app.py simulator` from the project directory with Python 3.10 or later. This opens a local browser panel. No Arduino, Raspberry Pi, package installation or internet connection is needed. The portable Windows executable also includes Python and the voice clips.
 
-Turn the orange **START** knob on and follow the amber lamps. Click a selector to cycle it or click its printed setting. Use **4×** or **12×** to fast-forward, **Pause** to freeze time and **Reset** to clear the switches and start over. Sound is opt-in. The source version uses eSpeak NG for narration when installed, with a local browser voice as fallback. The green display always shows the current instruction.
+Click **R01 START** and follow ERIKA's instructions and the highlighted control. Drag up or right to increase a setting, or click a selector to step through its positions. A focused knob also accepts the arrow keys, Home and End. Use **4×** or **12×** to fast-forward, **Pause** to freeze time and **Reset** to start over with neutral selectors.
 
-Open **I/O monitor** to see all 12 switch reports, read recent transmissions, test a disconnect or switch to the three-control game. Moving an unassigned selector changes its report without changing the mission. Reconnecting reads the current positions and requires a fresh start. The simulator uses the same report parser, mapping validation and Blackout mission as the Pi. The provisional layout and virtual lamp and gauge behavior do not represent verified physical wiring. No USB device is opened.
+The master volume knob outside the replica starts at 65%. Drag, scroll, or use arrow keys to adjust all program audio. Press **M** or click **Mute** to silence it. These two settings are saved per user across launches. Click either square grille to test its stereo channel. The browser needs a gesture to start audio. The source version uses eSpeak NG or a local English browser voice.
+
+Open **I/O monitor** for the following tests.
+
+| View | Controls |
+|---|---|
+| Signals | Inspect the live SW1–SW12 frame, event history and recent ERIKA transmissions. Disconnect and reconnect to test recovery. |
+| Selectors | Right-click R01–R12 to change a role or choose continuous travel or 2–12 detents. The game reads the nearest supported contact. Role changes swap assignments and restart the mission. |
+| Lamps | Click L01–L08 to select Auto, On, Off or Blink and set individual brightness. Return to Auto for mission guidance. |
+| Instruments | M01–M04 display the reference markings by default. Choose a simulated quantity or a manual percentage to preview a working gauge. Select Unwired to restore the marking. |
+| Stereo | Test SPK_L or SPK_R independently and watch both output levels. |
+
+Bindings and output overrides stay local to the current session. The source and portable editions both default to virtual input and open no USB port. See [supervised input](docs/INSTALL.md#supervised-simulator-input) to select a commissioned Uno from the source edition.
 
 The local server stops with Ctrl+C or after two minutes without a browser polling it. For automated tests run `python app.py simulator --no-browser --port 8765`. For the standalone Windows build install PyInstaller and eSpeak NG, then run `python -m simulator.build_windows`.
 
@@ -16,7 +28,7 @@ The local server stops with Ctrl+C or after two minutes without a browser pollin
 
 Run `python app.py demo` to see a full scripted rescue without hardware or downloads. Run `python app.py mock` to play in a terminal. **S** starts, **R** powers reserve, **I** isolates, **2** sets trim to band and **V** verifies when requested. **Q** stops. Add `--device N` for sound after setup.
 
-**Panel status** · Windows identified the Uno on COM5. It sent no bytes during two passive checks. Live play requires commissioning. No replacement firmware has been installed.
+**Panel status** · The Uno appeared on COM5 in Windows and /dev/ttyACM0 on the Pi. Passive checks received no bytes. The Pi completed a scripted demo but its 3.5 mm output was inaudible through the panel speakers. Live play requires commissioning. No replacement firmware has been installed.
 
 - [Raspberry Pi installation and operator instructions](docs/INSTALL.md)
 - [Hardware inventory, tests and remaining checks](docs/PANEL_MAP.md)

@@ -4,31 +4,18 @@ import time
 
 from audio.player import lines
 from core.mission import Mission, NEUTRAL, T, HZ
-from hardware.panel import Profile, Reports, ROLES
+from hardware.panel import Reports, ROLES
+from simulator.panel import DOWN, SIDE, UP, VirtualPanel
 
-DOWN = "Down"
-SIDE = "Left or Right"
-UP = "Up"
-BINARY = (DOWN, UP)
-SELECTOR = (DOWN, SIDE, UP)
 NAMES = ("START", "RESERVE BUS", "DRIVE ISOLATE", "THERMAL TRIM", "VERIFY")
 
 
 def simulator_lines(reduced):
     speech = lines(reduced)
-    speech["D011"] = ("This is a simulation. Follow the amber lights. "
+    speech["D011"] = ("This is a simulation. Follow the highlighted controls. "
                       + ("Trim and verification are automatic." if reduced else
                          "Restore reserve power, isolate the drive and cool the core."))
     return speech
-
-
-def virtual_profile(reduced):
-    inputs = {}
-    for n, role in enumerate(ROLES[:3 if reduced else 5], 1):
-        inputs[role] = {"id": n, "location": f"Virtual SW{n}",
-                        "positions": SELECTOR if n == 4 else BINARY}
-    return Profile({"confirmed": True, "protocol": "uno-sw12-v1",
-                    "serial_number": "SIMULATOR", "inputs": inputs})
 
 
 class Board:
@@ -37,21 +24,24 @@ class Board:
         self.generation = 0
         self.speed = 1
         self.reduced = False
+        self.panel = VirtualPanel()
         self.reset()
 
     def reset(self, preserve=False):
-        if not preserve:
-            self.positions = [DOWN] * 12
         self.generation += 1
         self.connected = True
         self.paused = False
         self.last = self.clock()
-        self.profile = virtual_profile(self.reduced)
+        self.profile = self.panel.profile(self.reduced, preserve)
         self.lines = simulator_lines(self.reduced)
         self.reader = Reports()
         self.game = Mission(reduced=self.reduced, snapshot=self.read())
         self.phase_since = self.elapsed = 0
         self.transcript = []
+
+    @property
+    def positions(self):
+        return [r.position for r in self.panel.rotaries]
 
     def read(self):
         self.frame = "".join(f"SW{i}: {raw}\r\n" for i, raw in enumerate(self.positions, 1))
@@ -59,10 +49,46 @@ class Board:
         self.mapped = self.profile.map(report)
         return self.mapped
 
-    def options(self, index):
-        if index == 3 or index >= (3 if self.reduced else 5):
-            return SELECTOR
-        return BINARY
+    def apply_snapshot(self, mapped):
+        previous = self.game.phase
+        self.game.snapshot(mapped)
+        if self.game.phase != previous:
+            self.phase_since = self.elapsed
+
+    def rotary_command(self, action, component, setting):
+        rotary = self.panel.rotary(component)
+        if action == "bind":
+            if self.panel.bind(rotary, setting):
+                connected = self.connected
+                self.reset()
+                if not connected:
+                    self.connected = False
+                    self.frame = ""
+            return
+        if action == "detents":
+            if type(setting) is not int or (setting != 0 and not 2 <= setting <= 12):
+                raise ValueError("Expected 0 for continuous rotation or 2–12 detents")
+            if rotary.custom_detents == setting:
+                return
+            before = rotary.position
+            rotary.custom_detents = setting
+            rotary.rotate(rotary.value)
+            self.panel.log(component, f"{setting} detents" if setting else "continuous")
+            if self.connected and before != rotary.position:
+                # Changing calibration must never create a START or VERIFY edge.
+                self.reset(preserve=True)
+            return
+        if self.paused:
+            return
+        previous = rotary.value
+        if action == "switch":
+            rotary.switch(setting)
+        else:
+            rotary.rotate(setting)
+        if rotary.value != previous:
+            self.panel.log(component, f"{rotary.value:.1%} · {rotary.position}")
+            if self.connected:
+                self.apply_snapshot(self.read())
 
     def advance(self):
         now = self.clock()
@@ -96,25 +122,16 @@ class Board:
             else:
                 self.reset(preserve=True)
         elif action == "switch" and type(value) is int and 1 <= value <= 12:
-            if self.paused:
-                return
-            idx = value - 1
-            choices = self.options(idx)
-            if position is None:
-                position = choices[(choices.index(self.positions[idx]) + 1) % len(choices)]
-            if position not in choices:
-                raise ValueError("Invalid selector position")
-            self.positions[idx] = position
-            if self.connected:
-                previous = self.game.phase
-                self.game.snapshot(self.read())
-                if self.game.phase != previous:
-                    self.phase_since = self.elapsed
+            self.rotary_command("switch", f"R{value:02}", position)
+        elif action in ("rotate", "detents", "bind"):
+            self.rotary_command(action, value, position)
+        elif action in ("lamp", "meter"):
+            self.panel.configure(action, value, position)
         elif action != "poll":
             raise ValueError("Unknown board command")
 
     def prompt(self):
-        """Return the requested switch and visual guidance for the test console."""
+        """Return the logical role number and visual guidance for the test console."""
         g = self.game
         if not self.connected:
             return 0, "Link lost. Reconnect to begin a fresh round."
@@ -154,7 +171,9 @@ class Board:
 
     def state(self):
         g = self.game
-        active, message = self.prompt()
+        role_number, message = self.prompt()
+        role = ROLES[role_number - 1] if role_number else ""
+        active = self.profile.inputs[role]["id"] if role else 0
         events = g.drain() if self.connected else []
         self.transcript.extend(self.lines[e] for e in events if e in self.lines)
         self.transcript = self.transcript[-12:]
@@ -166,6 +185,8 @@ class Board:
                     isolated=g.isolated, reserve=g.reserve, remaining=math.ceil(g.remaining),
                     countdown=max(0, math.ceil(duration - age)) if duration else None,
                     connected=self.connected, paused=self.paused, generation=self.generation,
-                    speed=self.speed, reduced=self.reduced, positions=list(self.positions),
+                    speed=self.speed, reduced=self.reduced, positions=self.positions,
+                    activeRole=role, verify=self.mapped.get("verify", False),
                     frame=self.frame, active=active, message=message, events=events,
-                    lines=self.lines, transcript=list(self.transcript))
+                    lines=self.lines, transcript=list(self.transcript),
+                    **self.panel.state(g, self.mapped, role_number, self.connected))

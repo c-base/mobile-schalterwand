@@ -1,92 +1,191 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>UNTER DRUCK · Board simulator</title>
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="panel.css">
-  <script defer src="sound.js"></script>
-  <script defer src="panel.js"></script>
-</head>
-<body>
-<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <defs>
-    <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
-    <symbol id="muted" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
-    <symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></symbol>
-    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
-    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8z"/></symbol>
-    <symbol id="settings" viewBox="0 0 24 24"><path d="M3 6h3m4 0h11M3 12h10m4 0h4M3 18h5m4 0h9"/><circle cx="8" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></symbol>
-    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
-    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 0 5-2 10 0V5c-3-1-7-1-10 1v13"/></symbol>
-  </defs>
-</svg>
-<main class="shell">
-  <div class="cabinet">
-    <header>
-      <div class="brand">
-        <svg viewBox="0 0 60 60" aria-hidden="true"><path d="M0 0h60v10L30 26 0 10zm0 17 30 16 30-16v11L30 44 0 28zm0 18 30 16 30-16v25H0z"/></svg>
-        <div><h1>UNTER DRUCK</h1><p>KSS KASSANDRA &nbsp; / &nbsp; BOARD SIMULATOR</p></div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>UNTER DRUCK · Panel simulator</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="panel.css" />
+    <link rel="stylesheet" href="instruments.css" />
+    <link rel="stylesheet" href="tools.css" />
+    <script defer src="sound.js"></script>
+    <script defer src="instruments.js"></script>
+    <script defer src="tools.js"></script>
+    <script defer src="panel.js"></script>
+  </head>
+  <body>
+    <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <symbol id="volume" viewBox="0 0 24 24">
+          <path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14" />
+        </symbol>
+        <symbol id="muted" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6" /></symbol>
+        <symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" /></symbol>
+        <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14" /></symbol>
+        <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8z" /></symbol>
+        <symbol id="settings" viewBox="0 0 24 24">
+          <path d="M3 6h3m4 0h11M3 12h10m4 0h4M3 18h5m4 0h9" />
+          <circle cx="8" cy="6" r="2" />
+          <circle cx="15" cy="12" r="2" />
+          <circle cx="10" cy="18" r="2" />
+        </symbol>
+        <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19" /></symbol>
+        <symbol id="book" viewBox="0 0 24 24">
+          <path d="M12 6C9 4 5 4 2 5v14q5-2 10 0 5-2 10 0V5c-3-1-7-1-10 1v13" />
+        </symbol>
+      </defs>
+    </svg>
+    <main>
+      <header>
+        <div class="brand">
+          <svg viewBox="0 0 56 48" aria-hidden="true">
+            <path d="M0 2h13l15 10L43 2h13v6L28 26 0 8zm0 13 28 18 28-18v10L28 44 0 25z" />
+          </svg>
+          <h1>UNTER DRUCK</h1>
+          <span>Panel simulator</span>
+        </div>
+        <nav aria-label="Simulation controls">
+          <div id="port"><i class="led"></i><span>Virtual Uno</span></div>
+          <button id="pauseButton" title="Pause or resume (P)">
+            <svg><use href="#pause" /></svg><span>Pause</span>
+          </button>
+          <button id="resetButton" title="Reset the mission and selectors">
+            <svg><use href="#reset" /></svg><span>Reset</span>
+          </button>
+          <button id="monitor" aria-controls="diagnostics" aria-expanded="false">
+            <svg><use href="#settings" /></svg>I/O monitor
+          </button>
+          <button id="help" title="Crew guide (?)" aria-label="Crew guide">
+            <svg><use href="#book" /></svg>
+          </button>
+        </nav>
+      </header>
+      <div class="console">
+        <div class="cabinet">
+          <section class="face" aria-label="c-base control panel">
+            <div class="instruments"></div>
+            <div class="bank upper"></div>
+            <div class="lamps"></div>
+            <div class="bank middle"></div>
+            <div class="bank lower"></div>
+          </section>
+        </div>
+        <aside class="rack" aria-label="Simulator controls">
+          <section class="mission">
+            <div class="chapter"><span>Mission 01</span><i></i></div>
+            <h2>Blackout</h2>
+            <div class="display">
+              <div id="clock" role="timer" aria-label="03:00"></div>
+              <div class="phase">
+                <i class="led"></i><span id="phase">Standby</span><span id="countdown"></span>
+              </div>
+            </div>
+          </section>
+          <section class="advice">
+            <div class="section-title">
+              <svg viewBox="0 0 32 22" aria-hidden="true">
+                <path d="M2 9v4m4-8v12m4-14v16m4-12v8m4-14v20m4-15v10m4-12v14m4-9v4" />
+              </svg>
+              ERIKA
+            </div>
+            <p id="message" aria-live="polite">Switch START on to begin.</p>
+          </section>
+          <section class="speeds" role="group" aria-label="Simulation speed">
+            <div class="section-title">Simulation speed</div>
+            <div class="segments">
+              <button data-speed="1" aria-pressed="true">1×</button><button data-speed="4">4×</button
+              ><button data-speed="12">12×</button>
+            </div>
+          </section>
+          <section class="master">
+            <div class="section-title">Master volume</div>
+            <div class="mix">
+              <div id="masterDial" class="dial"></div>
+              <div class="readout">
+                <output id="percentage">65%</output>
+                <button id="sound" title="Toggle mute (M)" aria-pressed="false">
+                  <svg><use href="#volume" /></svg><span>Mute</span>
+                </button>
+              </div>
+            </div>
+          </section>
+          <div class="plate"><i class="bolt"></i><span>KSS KASSANDRA</span><i class="bolt"></i></div>
+        </aside>
       </div>
-      <nav aria-label="Simulator controls">
-        <button id="sound" title="Toggle sound (M)" aria-pressed="false"><svg><use href="#muted"/></svg><span>Sound off</span></button>
-        <button id="pauseButton" title="Pause or resume (P)"><svg><use href="#pause"/></svg><span>Pause</span></button>
-        <button id="resetButton" title="Reset mission and all switches"><svg><use href="#reset"/></svg><span>Reset</span></button>
-        <button id="help" title="Crew guide (?)" aria-label="Crew guide"><svg><use href="#book"/></svg></button>
-      </nav>
-    </header>
-    <div class="face">
-      <section class="instruments" aria-label="Instruments">
-        <div class="meter" id="power"></div>
-        <section class="screen" aria-label="ERIKA status">
-          <div class="glass">
-            <div class="statusline"><span>01 &nbsp; / &nbsp; BLACKOUT</span><strong id="clock">03:00</strong></div>
-            <div class="phase"><i></i><span id="phase">STANDBY</span><span id="countdown"></span></div>
-            <div class="advice" id="message" aria-live="polite">Switch START on to begin.</div>
-            <div class="capacity">RESERVE <div class="bar" id="bar"></div><b id="capacity">100%</b></div>
-          </div>
-        </section>
-        <div class="meter" id="strain"></div>
+      <section id="diagnostics" aria-labelledby="ioTitle" hidden>
+        <div class="heading">
+          <h2 id="ioTitle">I/O monitor</h2>
+          <button data-close aria-label="Close monitor">
+            <svg><use href="#close" /></svg>
+          </button>
+        </div>
+        <div class="settings">
+          <label
+            >Input
+            <select id="source">
+              <option value="virtual">Virtual Uno</option>
+              <option value="physical">Physical Uno</option>
+            </select></label
+          >
+          <label
+            >Mission
+            <select id="mode">
+              <option value="5">Five selectors</option>
+              <option value="3">Three selectors</option>
+            </select></label
+          >
+          <button id="link">Disconnect</button>
+        </div>
+        <p id="ioNote"></p>
+        <div class="tabs" role="group" aria-label="I/O views"></div>
+        <div id="inspector"></div>
       </section>
-      <section class="lamps" aria-label="Virtual annunciators"></section>
-      <section class="bank" aria-label="Rotary switches"></section>
-    </div>
-    <footer>
-      <div id="port"><i></i><span>Virtual Uno</span><small>115200 BD</small></div>
-      <div class="speeds" role="group" aria-label="Simulation speed">
-        <span>Speed</span>
-        <button data-speed="1" aria-pressed="true">1×</button><button data-speed="4" aria-pressed="false">4×</button><button data-speed="12" aria-pressed="false">12×</button>
-      </div>
-      <button id="monitor"><svg><use href="#settings"/></svg>I/O monitor</button>
-    </footer>
-  </div>
-</main>
-<dialog id="diagnostics">
-  <div class="dialogtitle"><h2>I/O monitor</h2><button aria-label="Close monitor" data-close><svg><use href="#close"/></svg></button></div>
-  <p>Virtual Uno · 115200 baud · 8N1. The game parses these switch reports locally. No physical port is open.</p>
-  <div class="tools">
-    <label>Controls <select id="mode"><option value="5">Five switches</option><option value="3">Three switches</option></select></label>
-    <button id="link">Disconnect</button>
-  </div>
-  <p class="note">Changing mode resets the round. Disconnecting aborts it. Reconnect reads the current switch settings.</p>
-  <div class="inspector">
-    <section><h3>Serial frame</h3><pre id="wire"></pre></section>
-    <section><h3>ERIKA · recent transmissions</h3><div id="log"></div></section>
-  </div>
-</dialog>
-<dialog id="manual">
-  <div class="dialogtitle"><h2>Blackout · crew guide</h2><button aria-label="Close guide" data-close><svg><use href="#close"/></svg></button></div>
-  <p>Save the Kassandra before core strain reaches 100% or the three-minute clock runs out. The 20-second briefing is free.</p>
-  <ol>
-    <li>Turn <b>START</b> on by itself. Click any knob to cycle it or select a printed position.</li>
-    <li>Turn on <b>RESERVE BUS</b>, then <b>DRIVE ISOLATE</b>. Isolating first cuts available power.</li>
-    <li>Set <b>THERMAL TRIM</b> to <b>BAND</b>. High trim wastes power. Hold until strain falls to 35%.</li>
-    <li>When prompted, turn <b>VERIFY</b> on for the five-second check. If it’s already on, turn it off and on again.</li>
-    <li>After the result, return the switches to OFF and trim to LOW for the next crew. Reset starts over immediately.</li>
-  </ol>
-  <p><b>Keys</b> &nbsp; S start · R reserve · I isolate · 1/2/3 trim · V verify · M sound · P pause. Use 4× or 12× to speed up time.</p>
-  <p>In three-switch mode, cooling and verification are automatic. Spare selectors change the serial frame only. The layout, lamps and meters illustrate the simulation. The real panel mapping is unverified.</p>
-</dialog>
-</body>
+      <dialog id="manual">
+        <div class="heading">
+          <h2>Blackout · crew guide</h2>
+          <button data-close aria-label="Close guide">
+            <svg><use href="#close" /></svg>
+          </button>
+        </div>
+        <p>
+          Save the Kassandra before core strain reaches 100% or the three-minute clock runs out. The 20-second
+          briefing is free.
+        </p>
+        <ol>
+          <li>
+            Turn <b>START</b> on by itself. Click a selector to step through positions, drag it, or use its
+            arrow keys.
+          </li>
+          <li>
+            Turn on <b>RESERVE BUS</b>, then <b>DRIVE ISOLATE</b>. Isolating first cuts available power.
+          </li>
+          <li>
+            Set <b>THERMAL TRIM</b> to <b>BAND</b>. High trim wastes power. Hold until strain falls to 35%.
+          </li>
+          <li>
+            When prompted, turn <b>VERIFY</b> on for the five-second check. If it’s already on, turn it off
+            and on again.
+          </li>
+          <li>
+            After the result, return the switches to OFF and trim to LOW for the next crew. Reset starts over
+            immediately.
+          </li>
+        </ol>
+        <p>
+          <b>Keys</b> &nbsp; S start · R reserve · I isolate · 1/2/3 trim · V verify · M mute · P pause. Use
+          4× or 12× to speed up time.
+        </p>
+        <p>
+          Click a lamp or instrument to configure it. Right-click a virtual selector to edit it. Click either
+          grille to test its stereo channel. Open I/O monitor for bindings, events and virtual output
+          settings.
+        </p>
+        <p>
+          Three-selector mode automates cooling and verification. The simulation uses provisional bindings.
+          Real lamp and meter outputs are disabled.
+        </p>
+      </dialog>
+      <div id="toast" role="status"></div>
+    </main>
+  </body>
 </html>

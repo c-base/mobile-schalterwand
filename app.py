@@ -11,7 +11,7 @@ from core.mission import Mission, NEUTRAL
 from hardware.panel import PROFILE, ROLES, Profile, Stream, commission
 from hardware.uno import find_uno, monitor, open_port
 
-VERSION = "0.1.1"
+VERSION = "0.2.0"
 
 
 @contextmanager
@@ -141,9 +141,13 @@ def run(reduced, audio, stream=None, profile=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="mode", required=True)
-    simulator = modes.add_parser("simulator", help="Interactive virtual board with no physical I/O")
+    simulator = modes.add_parser("simulator", help="Interactive board, virtual by default")
     simulator.add_argument("--port", type=int, default=0, help="Local web port, automatically chosen by default")
     simulator.add_argument("--no-browser", action="store_true", help="Serve until Ctrl+C without opening a browser")
+    simulator.add_argument("--allow-panel", action="store_true",
+                           help="Offer commissioned Uno input in the simulator. Opening USB can reset the Uno.")
+    simulator.add_argument("--confirm-isolated", action="store_true",
+                           help="Confirm the secured low-voltage panel is isolated from machinery.")
     demo_args = modes.add_parser("demo", help="Fast scripted mission, no hardware")
     demo_args.add_argument("--fail", action="store_true")
     demo_args.add_argument("--wav", help="Render a new WAV file without speaker playback")
@@ -171,7 +175,9 @@ def main():
     print(f"UNTER DRUCK {VERSION} | KSS Kassandra | 01 Blackout")
     if args.mode == "simulator":
         from simulator.server import launch
-        launch(args.port, not args.no_browser)
+        if args.allow_panel and not args.confirm_isolated:
+            simulator.error("--allow-panel also requires --confirm-isolated")
+        launch(args.port, not args.no_browser, allow_panel=args.allow_panel)
     elif args.mode == "devices":
         from serial.tools.list_ports import comports
         from hardware.uno import USB_ID

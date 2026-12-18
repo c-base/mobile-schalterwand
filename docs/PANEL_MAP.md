@@ -2,6 +2,8 @@
 
 ## Physical discovery
 
+- The owner confirmed 12 wired rotary selectors, eight wired lamps, two speaker grilles at the outer ends of the top row and four unwired instrument windows. The SVG supplied by the owner establishes component locations. R01–R12 and L01–L08 are simulator addresses. No physical selector order, contact count, lamp protocol or dimmer behavior is inferred.
+
 - Windows and Arduino CLI identified an Arduino Uno at COM5, USB 2341:0043. See [Arduino board definitions](https://raw.githubusercontent.com/arduino/ArduinoCore-avr/master/boards.txt) and [Uno USB serial and automatic reset](https://store.arduino.cc/products/arduino-uno-rev3). COM3 and COM4 were Bluetooth ports and were left alone.
 - With RTS and DTR requested off, two independent receive-only checks at 115200 baud, 8N1, lasting 14 and 220 seconds, each received **zero bytes**. No physical switch movement was confirmed. No host serial payloads, lamp commands, raw flash reads, EEPROM reads or uploads were performed. The identity of the installed sketch remains unknown.
 - The owner identified a USB-A power lead and a 3.5 mm stereo cable. The Pi lists `bcm2835 Headphones` on ALSA card 2, device 0. The game enumerated this as output **0** on the installation boot. Always check the name before playback. The speakers have no USB audio interface.
@@ -29,6 +31,12 @@ All 12 physical locations, detents and roles remain unverified. No real profile 
 In the original header the global constructor reads switches before setup. Its first register write calls delay(10) before Arduino initializes the timer. Compiling that source for the Uno and running the image in AVR8js reproduced the stall inside micros(), before any SPI transfers or serial output. This is a plausible cause, not proof of the installed image. The old code also shadows previous-position fields, never updates them in tick(), spends roughly three seconds per full cycle if it runs, and has fall-through in setLed(). No serial command receiver is present.
 
 The separate [optional panel reader](../firmware/panel_reader/panel_reader.ino) initializes SPI first, scans every 5 ms, debounces over 20 ms and reports complete snapshots every 50 ms. It keeps all LED bits at zero and accepts no host commands. **Scanning actively drives the matrix.** The 100 µs settling delay, polarity, circuit isolation and physical behavior have not been verified. Do not install without owner authorization, confirmed wiring and a recoverable controller backup. No installation is part of the Pi setup script.
+
+## Test record · v0.2.0
+
+- 47 automated tests passed on Windows. The source simulator and portable executable both passed the headless Chromium exercise. It verifies all 26 components, control editing, mute and volume persistence, separate audio channels, a complete remapped run to WIN and reset, and desktop and mobile layouts. Reproduce with `python -m unittest discover` and optionally `python -m tests.browser_panel` with Playwright and its Chromium browser installed. Browser playback used a muted test sink.
+- Tests of the supervised input bridge used simulated serial frames only. Real controller input and lamp output remain unverified. The Pi installation is still v0.1.1.
+- The speakers worked from the laptop with USB power remaining on the Pi. On the Pi the ALSA Headphones card was unmuted, analog was the default route, and the playback pointer advanced while playing 48 kHz stereo tones directly to the device. No sound was heard even at a temporary PCM setting of −6 dB. The prior −19.88 dB setting was restored and verified. These checks do not establish an electrical signal at the jack.
 
 ## Test record · v0.1.1
 

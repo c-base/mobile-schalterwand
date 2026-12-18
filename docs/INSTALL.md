@@ -25,6 +25,18 @@ For Windows development use `py -m venv .venv`, then `.\.venv\Scripts\python.exe
 - `python app.py mock` uses latching keys. Toggle S for START, R for RESERVE BUS, I for DRIVE ISOLATE, V for VERIFY. Use 1, 2 and 3 for LOW, BAND and HIGH. The mission only accepts a fresh VERIFY when ERIKA asks. At the end toggle the controls back off and set trim to 1.
 - `python -m unittest discover -v` runs offline checks. The audio tests need NumPy and eSpeak NG for full coverage.
 
+## Supervised simulator input
+
+The portable Windows build is virtual-only. With the source edition, install the normal project dependencies and commission the controls first. Only use this option on a secured, isolated low-voltage panel disconnected from machinery. Stop any running game or service using the serial port. Run this command on the PC connected directly to the Uno, with the confirmed profile present.
+
+```sh
+python app.py simulator --allow-panel --confirm-isolated
+```
+
+In **I/O monitor**, choose **Physical Uno** and confirm the serial connection. Opening USB can reset the controller. The simulator waits for two matching reports from the commissioned serial number. Report numbers identify logical channels. Their positions on the replica are provisional. The real panel provides inputs only. The lamps, instrument displays and stereo sound are still rendered on the computer running the browser.
+
+Switch back to **Virtual Uno** to release USB and restart the virtual round. A missing profile, stale data or interrupted browser polling stops live input. Use **Retry** after checking the cause. The simulator uses the same Blackout mission in both modes. Keep one browser tab open.
+
 ## Check the audio
 
 Turn the speaker volume down and run `python app.py devices`. Look for the Pi's analogue output, often labeled **Headphones**. The speakers themselves won't appear as a USB audio device. Replace N below with the analogue output number shown on this boot. With owner consent, run the soundcheck and listen for “Kassandra. Engineering audio check.” Confirm that it comes from the panel speakers before starting the keyboard game.

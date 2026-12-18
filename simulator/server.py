@@ -1,29 +1,82 @@
-"""Loopback-only UI for one virtual console. No hardware ports are opened."""
+"""One local console. Physical input requires explicit CLI and UI opt-in."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import re
+import tempfile
 import threading
 import time
 import webbrowser
 
 from audio.player import prepare
 from simulator.board import Board, simulator_lines
+from simulator.live import PanelSession
 
 STATIC = Path(__file__).with_name("static")
-FILES = {"/": ("index.html", "text/html"), "/panel.css": ("panel.css", "text/css"),
-         "/panel.js": ("panel.js", "text/javascript"), "/sound.js": ("sound.js", "text/javascript")}
+FILES = {"/": ("index.html", "text/html")}
+for mime, names in (
+    ("text/javascript", ("panel.js", "sound.js", "instruments.js", "tools.js")),
+    ("text/css", ("panel.css", "instruments.css", "tools.css")),
+    ("image/svg+xml", ("texture.svg", "wear.svg")),
+):
+    FILES.update({"/" + name: (name, mime) for name in names})
+
+
+def audio_path():
+    # LocalStorage changes with the ephemeral loopback port on every launch.
+    if os.name == "nt":
+        root = os.getenv("LOCALAPPDATA") or Path.home() / "AppData" / "Local"
+        return Path(root) / "UnterDruck" / "simulator-audio.json"
+    root = os.getenv("XDG_CONFIG_HOME") or Path.home() / ".config"
+    return Path(root) / "unter-druck" / "simulator-audio.json"
+
+
+def validate_audio(data):
+    if (not isinstance(data, dict) or set(data) != {"volume", "muted"}
+            or type(data["volume"]) is not int or not 0 <= data["volume"] <= 100
+            or type(data["muted"]) is not bool):
+        raise ValueError("Invalid audio preferences")
+    return data
+
+
+def load_audio(path):
+    try:
+        return validate_audio(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return {"volume": 65, "muted": False}
+
+
+def save_audio(path, data):
+    validate_audio(data)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # The packaged executable extracts to a temporary directory. Store only
+    # these two fields beside the user's settings, with an atomic rename.
+    tmp = tempfile.NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8", delete=False)
+    try:
+        with tmp:
+            json.dump(data, tmp)
+        os.replace(tmp.name, path)
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
 
 
 class Console(ThreadingHTTPServer):
-    def __init__(self, port=0):
+    def __init__(self, port=0, *, preferences=None, allow_panel=False):
         super().__init__(("127.0.0.1", port), Handler)
-        self.board = Board()
+        self.board = PanelSession(Board(), allowed=allow_panel)
         self.origin = f"http://127.0.0.1:{self.server_port}"
         self.lock = threading.Lock()
+        self.preferences = audio_path() if preferences is None else Path(preferences)
         self.voice_lock = threading.Lock()
         self.voices = {}
         self.last_seen = time.monotonic()
+
+    def server_close(self):
+        super().server_close()
+        if hasattr(self, "board"):
+            with self.lock:
+                self.board.close()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -51,12 +104,22 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.allowed():
             return self.send_error(403)
+        if self.path == "/preferences":
+            with self.server.lock:
+                state = load_audio(self.server.preferences)
+            return self.send(json.dumps(state).encode(), "application/json")
         if self.path in FILES:
             path, mime = FILES[self.path]
-            return self.send((STATIC / path).read_bytes(), mime + "; charset=utf-8")
+            try:
+                body = (STATIC / path).read_bytes()
+            except FileNotFoundError:
+                return self.send_error(404)
+            return self.send(body, mime + "; charset=utf-8")
         voice = re.fullmatch(r"/voice/([A-Za-z0-9_]+)\.wav", self.path)
-        reduced = self.server.board.reduced
-        if voice and voice[1] in self.server.board.lines:
+        with self.server.lock:
+            reduced = self.server.board.reduced
+            known_voice = voice and voice[1] in self.server.board.lines
+        if known_voice:
             try:
                 with self.server.voice_lock:
                     if reduced not in self.server.voices:
@@ -68,7 +131,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def do_POST(self):
-        if not self.allowed() or self.path != "/board" or self.headers.get_content_type() != "application/json":
+        if (not self.allowed() or self.path not in ("/board", "/preferences")
+                or self.headers.get_content_type() != "application/json"):
             return self.send_error(403)
         try:
             size = int(self.headers.get("Content-Length", 0))
@@ -77,15 +141,21 @@ class Handler(BaseHTTPRequestHandler):
             command = json.loads(self.rfile.read(size))
             with self.server.lock:
                 self.server.last_seen = time.monotonic()
-                self.server.board.control(**command)
-                state = self.server.board.state()
+                if self.path == "/preferences":
+                    save_audio(self.server.preferences, command)
+                    state = command
+                else:
+                    self.server.board.control(**command)
+                    state = self.server.board.state()
         except (ValueError, TypeError):
             return self.send_error(400)
+        except OSError:
+            return self.send_error(503)
         self.send(json.dumps(state).encode(), "application/json")
 
 
-def launch(port=0, browser=True):
-    with Console(port) as server:
+def launch(port=0, browser=True, *, allow_panel=False):
+    with Console(port, allow_panel=allow_panel) as server:
         print(f"Virtual panel at {server.origin}/  |  Ctrl+C stops the simulator", flush=True)
         if browser:
             webbrowser.open(server.origin + "/")

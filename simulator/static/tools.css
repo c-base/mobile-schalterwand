@@ -1,0 +1,329 @@
+#diagnostics,
+dialog {
+  font: 16px/1.45 var(--din);
+  background: #222628;
+  color: #f0eadc;
+  border: 1px solid #494c4b;
+  border-radius: 7px;
+  box-shadow: 0 12px 32px #0006;
+  padding: 20px;
+  position: relative;
+}
+#diagnostics {
+  margin-top: 20px;
+}
+dialog {
+  position: fixed;
+  max-width: min(94vw, 620px);
+  max-height: 88svh;
+  padding: 24px;
+}
+dialog::backdrop {
+  background: #000b;
+  backdrop-filter: blur(3px);
+}
+.heading,
+.settings,
+.tabs,
+.settings label,
+.channels,
+.devices article {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.heading {
+  justify-content: space-between;
+}
+.heading h2 {
+  font: 600 22px var(--din);
+  letter-spacing: 0.04em;
+}
+#diagnostics button,
+dialog button,
+select {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 15px;
+  border-radius: 4px;
+}
+select {
+  background-color: #303334;
+  max-width: 100%;
+  padding-inline: 7px;
+}
+.settings {
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.settings label {
+  color: #d2d3cd;
+  font-size: 14px;
+  gap: 7px;
+}
+#diagnostics p,
+dialog p,
+dialog li {
+  color: #c9ccc6;
+  line-height: 1.4;
+  margin-top: 12px;
+}
+dialog b,
+.devices strong {
+  color: #ffb56e;
+}
+dialog ol {
+  padding-left: 20px;
+}
+.tabs {
+  margin-top: 16px;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-top: 1px solid #ffffff24;
+  padding-top: 16px;
+}
+#diagnostics button[aria-pressed="true"] {
+  color: var(--orange);
+  background: #191c1e;
+  box-shadow:
+    inset 0 2px 6px #0006,
+    0 1px #fff2;
+}
+.signals,
+.devices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+#inspector article {
+  background: #181b1c;
+  box-shadow:
+    inset 0 1px 3px #0009,
+    0 1px 1px #fff2;
+  padding: 12px;
+  border-radius: 4px;
+  min-width: 0;
+}
+#inspector article.selected {
+  outline: 1px solid var(--orange);
+}
+#inspector h3 {
+  margin: 0 0 10px;
+  color: #cabda6;
+  font: 600 14px var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+#inspector pre,
+#log {
+  margin: 0;
+  max-height: 228px;
+  overflow: auto;
+  white-space: pre-wrap;
+  color: #e3ddcf;
+  font: 14px/19px var(--mono);
+}
+#log {
+  font: 15px/1.32 var(--din);
+}
+.channels {
+  margin-top: 12px;
+}
+.channels article {
+  flex: 1;
+}
+.channels meter {
+  width: 100%;
+  margin-top: 12px;
+}
+.devices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.devices article {
+  gap: 9px;
+  font-size: 14px;
+}
+.devices input {
+  accent-color: var(--orange);
+  flex: 1;
+  width: 60px;
+  min-width: 0;
+}
+.devices output {
+  font: 13px var(--mono);
+  min-width: 4ch;
+}
+.devices span {
+  flex: 0 1 77px;
+}
+#inspector select {
+  font-size: 14px;
+}
+@media (max-width: 1090px) {
+  .devices {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 780px) {
+  .signals {
+    grid-template-columns: 1fr;
+  }
+  .devices article {
+    flex-wrap: wrap;
+  }
+  .devices input {
+    min-width: 85px;
+  }
+  .settings {
+    gap: 6px;
+  }
+  #diagnostics {
+    padding: 10px;
+    font-size: 14px;
+  }
+  #diagnostics button,
+  select {
+    font-size: 14px;
+    padding: 0 8px;
+  }
+}
+
+/* Wide desks keep the live board visible while editing a component. */
+@media (min-width: 1100px) {
+  main:has(#diagnostics:not([hidden])) {
+    display: grid;
+    grid-template-columns: 63% 1fr;
+    column-gap: 1.35cqw;
+  }
+  main:has(#diagnostics:not([hidden])) header {
+    grid-column: 1/-1;
+  }
+  .console:has(+ #diagnostics:not([hidden])) {
+    grid-template-columns: 1fr;
+    gap: 1cqw;
+  }
+  .console:has(+ #diagnostics:not([hidden])) .rack {
+    display: grid;
+    grid-template-columns: 18% 33% 21% 28%;
+    grid-template-rows: auto;
+    align-items: center;
+    min-height: 8.7cqw;
+    font-size: 1cqw;
+  }
+  .console:has(+ #diagnostics:not([hidden])) .rack > section {
+    padding: 1cqw;
+    min-height: 0;
+  }
+  .console:has(+ #diagnostics:not([hidden])) :is(.plate, .chapter, .mission h2) {
+    display: none;
+  }
+  .console:has(+ #diagnostics:not([hidden])) .display {
+    padding: 0.75cqw 0.15cqw;
+    border-width: 2px;
+  }
+  .console:has(+ #diagnostics:not([hidden])) #clock svg {
+    height: 2.55cqw;
+  }
+  .console:has(+ #diagnostics:not([hidden])) #clock {
+    gap: 0.23cqw;
+  }
+  .console:has(+ #diagnostics:not([hidden])) .phase {
+    font-size: 0.77cqw;
+    gap: 0.22cqw;
+    letter-spacing: 0;
+    flex-wrap: wrap;
+  }
+  .console:has(+ #diagnostics:not([hidden])) .advice p {
+    font-size: 1.13cqw;
+  }
+  .console:has(+ #diagnostics:not([hidden])) .section-title {
+    font-size: 0.89cqw;
+  }
+  .console:has(+ #diagnostics:not([hidden])) .segments button {
+    padding: 0;
+  }
+  .console:has(+ #diagnostics:not([hidden])) .master {
+    border: none;
+    align-self: stretch;
+  }
+  .console:has(+ #diagnostics:not([hidden])) #masterDial {
+    width: 5.15cqw;
+  }
+  .console:has(+ #diagnostics:not([hidden])) #percentage {
+    font-size: 1.7cqw;
+  }
+  .console:has(+ #diagnostics:not([hidden])) #sound {
+    margin-top: 0.35cqw;
+  }
+  #diagnostics {
+    margin: 0;
+    padding: 1.15cqw;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 49.85cqw;
+    font-size: clamp(13px, 1cqw, 16px);
+  }
+  #diagnostics button,
+  #diagnostics select,
+  #inspector select {
+    font-size: clamp(12px, 0.99cqw, 16px);
+    padding: 0 0.55cqw;
+    height: 2.45cqw;
+  }
+  .settings,
+  .settings label {
+    font-size: 1cqw;
+    gap: 0.45cqw;
+  }
+  .tabs {
+    gap: 0.34cqw;
+    padding-top: 0.85cqw;
+    margin-top: 0.85cqw;
+  }
+  #diagnostics p {
+    margin-top: 0.65cqw;
+  }
+  #inspector {
+    overflow-y: auto;
+    scrollbar-color: #787974 #202325;
+    scrollbar-width: thin;
+    padding: 0 3px 4px;
+    flex: 1;
+  }
+  #inspector article {
+    padding: 0.68cqw;
+  }
+  #inspector .devices,
+  #inspector .signals {
+    grid-template-columns: 1fr;
+    gap: 0.58cqw;
+    margin-top: 0.78cqw;
+  }
+  .devices article {
+    flex-wrap: wrap;
+    gap: 0.48cqw;
+    font-size: 1cqw;
+  }
+  .devices input {
+    min-width: 5.3cqw;
+  }
+  .devices output {
+    font-size: 1cqw;
+  }
+  .devices span {
+    flex: 0 1 4.68cqw;
+  }
+  .heading h2 {
+    font-size: 1.5cqw;
+  }
+  .signals article {
+    min-height: 80px;
+  }
+  #inspector pre,
+  #log {
+    font: 1cqw/1.26 var(--mono);
+    max-height: 13cqw;
+  }
+}
