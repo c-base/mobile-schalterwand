@@ -32,6 +32,7 @@ The separate [optional panel reader](../firmware/panel_reader/panel_reader.ino) 
 
 ## Test record · v0.1.1
 
+- On the Pi 4, all 33 tests passed and the development PC resolved `unter-druck.local` to the verified Pi. The Uno returned zero bytes in a 30-second receive-only test at 115200 baud. The headphone PCM control was on at 78% (-19.88 dB). The game completed a 0.06 gain voice test, but the operator heard nothing. The speaker route remains unconfirmed. Keep autostart disabled until the speaker and panel checks pass.
 - Added optional startup after a confirmed soundcheck and commissioning. Three additional tests cover audio device renumbering, missing or ambiguous outputs and device checks without playback or serial access. All 27 tests passed under Ubuntu x86-64 on WSL. The systemd unit passed `systemd-analyze verify`. The start script ran with a Linux pseudo-terminal, simulated USB identity, synthetic 20 Hz switch reports and a silent ALSA output. The host entered orientation on START and exited on disconnection. Boot on the actual Pi and audible output remain untested.
 
 ## Test record · v0.1.0
