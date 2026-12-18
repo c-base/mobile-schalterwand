@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UNTER DRUCK • Blackout • Crew card and panel labels</title>
+<style>
+  @page { size: A4 portrait; margin: 10mm }
+  * { box-sizing: border-box }
+  :root {
+    --ink: #1c2221;
+    --signal: #b0330b;
+    --paper: #fffdf6;
+    --display: "Arial Nova Cond", "Arial Narrow", "Liberation Sans Narrow", sans-serif;
+    --type: Consolas, "Liberation Mono", monospace;
+    color: var(--ink);
+    font: 12.5pt/1.2 Arial, sans-serif;
+  }
+  body { margin: 0 }
+  h1, h2, p, ol { margin: 0; padding: 0 }
+  .sheet { width: 190mm; margin: auto }
+  .card { border: 1mm solid; padding: 5mm }
+  .strip, .title, footer, .caption { display: flex; justify-content: space-between; align-items: center }
+  .strip, footer, .caption {
+    font: bold 10pt/1.25 var(--type);
+    text-transform: uppercase;
+    letter-spacing: .4pt;
+  }
+  .strip { padding-bottom: 2mm; border-bottom: .5mm solid }
+  .title { padding: 3mm 0; gap: 3mm }
+  .badge { width: 15mm; height: 15mm; color: var(--signal) }
+  h1 { font: bold 39pt/1 var(--display); letter-spacing: -1.5pt; margin-right: auto }
+  .mission { text-align: right; font: bold 19pt/1 var(--display) }
+  .mission small { display: block; font: bold 10pt/1.25 var(--type); color: var(--signal) }
+  .brief { border-top: 1.5mm solid; padding: 3mm 0 }
+  .brief strong { color: var(--signal) }
+  .legend { border-block: .5mm solid; padding-block: 2.5mm }
+  .legend b, h2, .result b { font: bold 15pt/1.1 var(--display) }
+  .legend b { color: var(--signal) }
+  ol { list-style: none; counter-reset: step }
+  li { display: grid; grid-template-columns: 10mm 39mm 1fr; align-items: baseline; padding-block: 2.5mm }
+  li + li { border-top: .25mm solid #878a83 }
+  li::before { counter-increment: step; content: counter(step, decimal-leading-zero); font: bold 14pt/1 var(--type); color: var(--signal) }
+  .result { border-block: .65mm solid; padding: 2.5mm 0 }
+  .result p + p { margin-top: 2mm }
+  footer { margin-top: 3mm }
+  .caption { margin: 5mm 0 2mm; font-size: 9pt; letter-spacing: 0 }
+  .labels { display: grid; border-top: .25mm dashed; border-left: .25mm dashed }
+  .labels > div {
+    border-bottom: .25mm dashed; border-right: .25mm dashed;
+    text-align: center;
+    font: bold 13pt/1.1 var(--display);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .switches { grid-template-columns: repeat(5,1fr) }
+  .switches > div { height: 32mm; flex-direction: column; justify-content: flex-start; padding: 2mm; gap: 2.5mm }
+  .switches b { color: var(--signal); display: grid; align-content: center; height: 10mm }
+  .switches small { font: bold 10pt/1 var(--type); display: flex; width: 100%; gap: 1.5mm }
+  .switches small::after { content: ""; flex: 1; border-bottom: .3mm solid }
+  @media screen {
+    body { background: #d3d5d0; padding: 6mm 0; min-width: 210mm }
+    .sheet { width: 210mm; min-height: 297mm; padding: 10mm; background: var(--paper); box-shadow: 0 1mm 5mm #0002 }
+  }
+</style>
+<main class="sheet">
+  <article class="card">
+    <header>
+      <div class="strip"><span>KSS KASSANDRA &nbsp; / &nbsp; 2187</span><span>EMERGENCY ENGINEERING &nbsp; • &nbsp; 1–3 CREW</span></div>
+      <div class="title">
+        <svg class="badge" viewBox="0 0 60 60" fill="currentColor" aria-hidden="true">
+          <path d="M0 0h60v10L30 26 0 10zm0 17 30 16 30-16v11L30 44 0 28zm0 18 30 16 30-16v25H0z"/>
+        </svg>
+        <h1>UNTER DRUCK</h1>
+        <div class="mission"><small>MISSION &nbsp; 01</small>BLACKOUT</div>
+      </div>
+    </header>
+    <p class="brief"><strong>The phase drive is failing.</strong> Restore power and cool the core before containment fails. You have up to <b>3 minutes</b>. Follow ERIKA’s voice. Ignore the lamps.</p>
+    <div class="legend">
+      <p><b>THREE SWITCHES?</b> &nbsp;Complete steps 1–3, then hold your settings through the cooling and verification checks. ERIKA handles both automatically.</p>
+    </div>
+    <ol>
+      <li><h2>START</h2><p>Switch <b>START ON</b> and listen to the 20-second briefing. Allow about <b>3 seconds</b> for each switch to register.</p></li>
+      <li><h2>RESERVE</h2><p>Switch <b>RESERVE BUS ON</b> to restore power. Keep it on while you isolate the drive.</p></li>
+      <li><h2>ISOLATE</h2><p>Switch <b>DRIVE ISOLATE ON</b> to disconnect the failing drive.</p></li>
+      <li><h2>TRIM</h2><p>Set <b>THERMAL TRIM</b> to <b>BAND</b>. HIGH drains reserve power and adds strain.</p></li>
+      <li><h2>HOLD</h2><p>Keep the settings steady while the core cools. Allow at least 35 seconds. If ERIKA reports a fault, correct it.</p></li>
+      <li><h2>VERIFY</h2><p>When ERIKA asks, switch <b>VERIFY ON</b>. If already on, switch it off, wait 4 seconds and turn it on again. Hold all settings for <b>5 seconds</b>.</p></li>
+    </ol>
+    <div class="result">
+      <p><b>NEW CREW</b> &nbsp;After ERIKA announces the result, return the labeled switches to <strong>OFF</strong> and trim to <strong>LOW</strong> if fitted. Wait for ERIKA to announce readiness.</p>
+    </div>
+    <footer><span>SIMULATION &nbsp; / &nbsp; GAME ONLY</span><span>Use only the labeled controls</span></footer>
+  </article>
+  <section aria-label="Cut-out panel labels">
+    <h2 class="caption"><span>Cut on dashes</span><span>Write verified positions below · use first 3 labels for reduced mode</span></h2>
+    <div class="labels switches">
+      <div><b>START</b><small>ON</small><small>OFF</small></div>
+      <div><b>RESERVE BUS</b><small>ON</small><small>OFF</small></div>
+      <div><b>DRIVE ISOLATE</b><small>ON</small><small>OFF</small></div>
+      <div><b>THERMAL TRIM</b><small>HIGH</small><small>BAND</small><small>LOW</small></div>
+      <div><b>VERIFY</b><small>ON</small><small>OFF</small></div>
+    </div>
+  </section>
+</main>
+</html>

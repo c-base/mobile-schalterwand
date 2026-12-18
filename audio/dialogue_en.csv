@@ -1,0 +1,51 @@
+id,stage,priority,line,trigger_note
+D001,idle,flavor,Emergency regulation system online. Primary computer not responding.,Once per boot; no repeat on every START
+D002,idle,instruction,This is the Kassandra. Emergency engineering personnel required. Any remaining emergency engineering personnel will suffice.,"Attract, optional"
+D003,idle,instruction,Emergency engineering console ready. Press START.,Attract; at most every 60 s; optional
+D010,orientation,instruction,"Attention, engineering. The ship has suffered a phase-drive fault. This console is now in manual control.",Start
+D011,orientation,instruction,I will identify the affected systems. Follow the indicated controls. Flashing lamps require attention. Steady lamps confirm operation.,Tutorial; adapt to actual lamps
+D012,orientation,flavor,"The primary computer is unavailable. Fortunately, the emergency firmware was last updated in twenty-one forty-three.",Optional
+D100,crisis,critical,Impact detected. Phase-drive containment unstable.,Entry; play impact before voice
+D110,transfer,instruction,"Main distribution bus unstable. Reserve bus available. Engineering, transfer to reserve power.",Say mapped physical label if different
+D111,transfer,confirmation,Reserve power established.,Once per genuine transition
+D112,transfer,instruction,Switch on reserve power. Locate the indicated RESERVE BUS control.,Hint; adapt to physical label
+D113,transfer,critical,Reserve bus disconnected. Restore supply.,Regression; not during reset
+D120,isolate,instruction,Phase drive remains unstable. Isolate the drive.,Say actual mapped label
+D121,isolate,confirmation,Phase drive isolated.,Once per genuine transition
+D122,isolate,instruction,The reserve bus is ready. Set DRIVE ISOLATE to isolated.,Hint
+D123,isolate,critical,Reserve bus unavailable. Restore reserve power to support thermal regulation.,When isolated too early
+D124,isolate,critical,Phase drive reconnected. Isolation required.,Regression
+D130,regulate,instruction,Thermal buffer above tolerance. Adjust THERMAL TRIM until its status is steady.,Adapt to meter/lamp or verbal guidance
+D131,regulate,instruction,Thermal trim below target. Increase trim.,On low-band entry or requested diagnostic
+D132,regulate,instruction,Thermal trim above target. Reduce trim slightly.,On high-band entry or requested diagnostic
+D133,regulate,confirmation,Thermal regulation active. Hold current setting.,On target-band entry
+D134,regulate,confirmation,Core strain decreasing.,Occasional when genuinely decreasing
+D135,regulate,critical,Core strain critical. Correct the indicated fault immediately.,H>=90; follow actionable current hint
+D136,regulate,instruction,Regulation interrupted. Check reserve power and drive isolation.,When conditions regress
+D140,verify,confirmation,Core strain within tolerance. Emergency operation parameters nominal.,On milestone 3
+D141,verify,instruction,Press VERIFY. Hold the existing control settings during the stability check.,"Say START if multiplexed, otherwise auto-verify mode has own line"
+D142,verify,confirmation,Stability check in progress.,Once
+D143,verify,instruction,Verification unavailable. The indicated system is not stable.,Early request
+D144,verify,critical,Stability check interrupted. Restore the indicated settings.,On dwell break
+D145,verify,instruction,Automatic stability check beginning. Maintain your current settings.,Reduced auto-verify mode
+D150,global,critical,Sixty seconds remaining. Correct the indicated system.,Optional deadline cue
+D151,global,critical,Thirty seconds remaining.,Once
+D152,global,critical,Ten seconds remaining.,Once; avoid countdown chatter
+D160,global,confirmation,Acknowledged.,Rate limit; ACK never repairs anything
+D161,global,instruction,Current priority follows.,Follow with newest current instruction
+D162,global,instruction,That control is not required in this procedure.,Only mapped but non-required controls; unknowns logged
+D200,win,confirmation,Emergency operation verified. All crew accounted for.,On success
+D201,win,flavor,You may now resume panicking at your discretion.,Optional once
+D202,win,flavor,"Kassandra, we have your beacon. Hold position.",Rescue radio voice; original line
+D203,win,confirmation,Simulation complete. Please reset the console for the next crew.,Clear game context
+D210,fail,critical,Emergency simulation terminated. Containment lost.,brief safe effect then voice
+D211,fail,flavor,The next crew will be along shortly.,Optional
+D212,fail,instruction,Simulation complete. Reset the indicated controls to try again.,No ambiguity about real emergency
+D220,reset,instruction,Return the indicated controls to their starting positions.,Speak actual mapped controls when necessary
+D221,reset,confirmation,Console ready. Press START.,After confirmed neutral/reset snapshot
+D230,abort,instruction,Simulation stopped. Operator assistance required.,Audio only if operator mute not requested
+D231,disconnect,instruction,Console connection lost. Simulation paused. Operator assistance required.,If safe audio still available
+D240,diagnostic,instruction,Reserve power at {power_percent} percent. Core strain at {strain_percent} percent. Reserve capacity at {reserve_percent} percent.,Template; spoken numeric values optional; do not read braces
+D241,diagnostic,instruction,Thermal trim is below target.,Repeatable upon explicit request
+D242,diagnostic,instruction,Thermal trim is within target.,Repeatable upon explicit request
+D243,diagnostic,instruction,Thermal trim is above target.,Repeatable upon explicit request
