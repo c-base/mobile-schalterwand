@@ -7,3 +7,4 @@ config/audio_output.json
 config/*.tmp
 .pytest_cache/
 dist/
+/backups/

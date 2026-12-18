@@ -54,13 +54,13 @@ def lines(reduced=False):
     return speech
 
 
-def prepare(reduced=False):
+def prepare(reduced=False, *, script=None):
     """Render missing lines to local WAVs without opening an audio device."""
     CACHE.mkdir(exist_ok=True)
     engine = shutil.which("espeak-ng") or shutil.which("espeak")
     paths = {}
     with tempfile.TemporaryDirectory(dir=CACHE) as temp:
-        for key, text in lines(reduced).items():
+        for key, text in (script if script is not None else lines(reduced)).items():
             voice = "en-us+m3" if key == "D202" else "en-gb+f3"
             args = ["-v", voice, "-s", "150", "-a", "90", text]
             digest = hashlib.sha256(repr(args).encode()).hexdigest()[:12]

@@ -2,6 +2,18 @@
 
 The Raspberry Pi runs the offline mission and ERIKA's voice. An Arduino Uno reports panel switches over USB serial. The game never sends a serial command. Lamp and meter control are disabled.
 
+## Try the board simulator
+
+Double-click **Board Simulator.cmd** on Windows or run `python app.py simulator` from the project directory with Python 3.10 or later. This opens a local browser panel. No Arduino, Raspberry Pi, package installation or internet connection is needed. The portable Windows executable also includes Python and the voice clips.
+
+Turn the orange **START** knob on and follow the amber lamps. Click a selector to cycle it or click its printed setting. Use **4×** or **12×** to fast-forward, **Pause** to freeze time and **Reset** to clear the switches and start over. Sound is opt-in. The source version uses eSpeak NG for narration when installed, with a local browser voice as fallback. The green display always shows the current instruction.
+
+Open **I/O monitor** to see all 12 switch reports, read recent transmissions, test a disconnect or switch to the three-control game. Moving an unassigned selector changes its report without changing the mission. Reconnecting reads the current positions and requires a fresh start. The simulator uses the same report parser, mapping validation and Blackout mission as the Pi. The provisional layout and virtual lamp and gauge behavior do not represent verified physical wiring. No USB device is opened.
+
+The local server stops with Ctrl+C or after two minutes without a browser polling it. For automated tests run `python app.py simulator --no-browser --port 8765`. For the standalone Windows build install PyInstaller and eSpeak NG, then run `python -m simulator.build_windows`.
+
+## Terminal and physical panel
+
 Run `python app.py demo` to see a full scripted rescue without hardware or downloads. Run `python app.py mock` to play in a terminal. **S** starts, **R** powers reserve, **I** isolates, **2** sets trim to band and **V** verifies when requested. **Q** stops. Add `--device N` for sound after setup.
 
 **Panel status** · Windows identified the Uno on COM5. It sent no bytes during two passive checks. Live play requires commissioning. No replacement firmware has been installed.

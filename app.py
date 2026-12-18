@@ -141,6 +141,9 @@ def run(reduced, audio, stream=None, profile=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="mode", required=True)
+    simulator = modes.add_parser("simulator", help="Interactive virtual board with no physical I/O")
+    simulator.add_argument("--port", type=int, default=0, help="Local web port, automatically chosen by default")
+    simulator.add_argument("--no-browser", action="store_true", help="Serve until Ctrl+C without opening a browser")
     demo_args = modes.add_parser("demo", help="Fast scripted mission, no hardware")
     demo_args.add_argument("--fail", action="store_true")
     demo_args.add_argument("--wav", help="Render a new WAV file without speaker playback")
@@ -166,7 +169,10 @@ def main():
         mode.add_argument("--gain", type=float, default=default_gain)
     args = parser.parse_args()
     print(f"UNTER DRUCK {VERSION} | KSS Kassandra | 01 Blackout")
-    if args.mode == "devices":
+    if args.mode == "simulator":
+        from simulator.server import launch
+        launch(args.port, not args.no_browser)
+    elif args.mode == "devices":
         from serial.tools.list_ports import comports
         from hardware.uno import USB_ID
         print("Uno ports:", [p.device for p in comports() if (p.vid, p.pid) == USB_ID])
