@@ -1,6 +1,6 @@
 # Blackout · Raspberry Pi operator guide
 
-Run the Python game on the Pi. Connect the Uno to the Pi over its existing USB serial interface. Use a confirmed speaker output **on the Pi**. The Pi needs no GPIO connection, cloud account, monitor or network during play. Setup uses a terminal and package downloads. No installer step flashes the Uno.
+Run the Python game on the Raspberry Pi 4. Connect the Uno to the Pi over USB serial. The speakers use USB-A for power and a separate 3.5 mm cable for sound. Plug that cable into the Pi 4's stereo audio jack. The Pi needs no GPIO connection, cloud account, monitor or network during play. Setup uses a terminal and package downloads. No installer step flashes the Uno.
 
 ## First run
 
@@ -25,7 +25,7 @@ For Windows development use `py -m venv .venv`, then `.\.venv\Scripts\python.exe
 
 ## Check the audio
 
-Use `python app.py devices` after connecting the speaker. If USB supplies only power, identify the separate audio route before selecting an output. With owner consent and a conservative physical volume, replace N below with the selected **output number** on this boot. The soundcheck is a short spoken line.
+Turn the speaker volume down and run `python app.py devices`. Look for the Pi's analogue output, often labeled **Headphones**. The speakers themselves won't appear as a USB audio device. Replace N below with the analogue output number shown on this boot. With owner consent, run the soundcheck and listen for “Kassandra. Engineering audio check.” Confirm that it comes from the panel speakers before starting the keyboard game.
 
 ```sh
 python app.py soundcheck --device N
