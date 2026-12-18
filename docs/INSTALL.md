@@ -39,6 +39,8 @@ Switch back to **Virtual Uno** to release USB and restart the virtual round. A m
 
 ## Check the audio
 
+If the built-in jack is silent, a USB Audio Class adapter with a stereo 3.5 mm output provides an independent audio device. Connect the adapter to the Pi, leave the speakers' USB power connected, and move only the speakers' audio plug to the adapter. Run `python app.py devices` again and use the adapter's output number in the soundcheck below. The game accepts a named USB output without code changes. Confirm playback before saving the route.
+
 Turn the speaker volume down and run `python app.py devices`. Look for the Pi's analogue output, often labeled **Headphones**. The speakers themselves won't appear as a USB audio device. Replace N below with the analogue output number shown on this boot. With owner consent, run the soundcheck and listen for “Kassandra. Engineering audio check.” Confirm that it comes from the panel speakers before starting the keyboard game.
 
 ```sh
