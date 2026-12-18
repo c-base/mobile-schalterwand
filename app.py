@@ -6,12 +6,12 @@ import sys
 import time
 import wave
 
-from audio import player
+from audio import player, route
 from core.mission import Mission, NEUTRAL
 from hardware.panel import PROFILE, ROLES, Profile, Stream, commission
 from hardware.uno import find_uno, monitor, open_port
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 
 
 @contextmanager
@@ -105,7 +105,8 @@ def run(reduced, audio, stream=None, profile=None):
     game = Mission(reduced=reduced, snapshot=positions)
     muted = False
     last = time.monotonic()
-    print("M mute/unmute, Q stop, Ctrl+C exit", flush=True)
+    if sys.stdin.isatty():
+        print("M mute/unmute, Q stop, Ctrl+C exit", flush=True)
     with keyboard() as key:
         while True:
             command = key()
@@ -145,21 +146,24 @@ def main():
     demo_args.add_argument("--wav", help="Render a new WAV file without speaker playback")
     mock = modes.add_parser("mock", help="Interactive keyboard game")
     live = modes.add_parser("play", help="Commissioned controller and speakers")
+    modes.add_parser("check", help="Check saved audio and USB identities without playback or serial I/O")
     listen = modes.add_parser("monitor", help="Passively display recognized switch reports")
     listen.add_argument("--seconds", type=float, default=30)
     bind = modes.add_parser("commission", help="Learn labeled latching switches one at a time")
     bind.add_argument("--confirm-isolated", required=True, action="store_true")
     modes.add_parser("devices", help="List audio outputs and Uno ports")
     test = modes.add_parser("soundcheck", help="Short low-level spoken test")
+    test.add_argument("--remember", action="store_true", help="Save an audibly confirmed output for boot")
     prep = modes.add_parser("prepare", help="Pre-render speech without playback")
     for mode in [demo_args, mock, bind, prep]:
         mode.add_argument("--reduced", action="store_true")
     for mode in [listen, bind, live]:
         mode.add_argument("--port", help="Default: auto-detect a single matching Uno")
     for mode in [mock, test, live]:
-        mode.add_argument("--device", type=int, required=mode is not mock,
+        mode.add_argument("--device", type=int, required=mode is test,
                           help="Audio output index from devices")
-        mode.add_argument("--gain", type=float, default=.06 if mode is test else .12)
+        default_gain = .06 if mode is test else (.12 if mode is mock else None)
+        mode.add_argument("--gain", type=float, default=default_gain)
     args = parser.parse_args()
     print(f"UNTER DRUCK {VERSION} | KSS Kassandra | 01 Blackout")
     if args.mode == "devices":
@@ -179,12 +183,21 @@ def main():
         monitor(args.port, args.seconds)
     elif args.mode == "commission":
         commission(args.port, args.reduced)
-    elif args.mode == "play":
+    elif args.mode in ("play", "check"):
         if not PROFILE.exists():
             parser.error("No verified panel profile. Run commission first.")
         profile = Profile.load()
-        device = find_uno(args.port, profile.serial)
-        with closing(player.Player(args.device, profile.reduced, args.gain)) as audio:
+        device = find_uno(getattr(args, "port", None), profile.serial)
+        if args.mode == "check" or args.device is None:
+            output, gain = route.resolve()
+        else:
+            output, gain = args.device, .12
+        if args.mode == "check":
+            print(f"Matched {device.device} and output {output} at gain {gain}.")
+            return
+        if args.gain is not None:
+            gain = args.gain
+        with closing(player.Player(output, profile.reduced, gain)) as audio:
             with open_port(device) as link:
                 run(profile.reduced, audio, Stream(link), profile)
     elif args.mode == "soundcheck":
@@ -196,6 +209,10 @@ def main():
             if not audio.healthy() or audio.busy():
                 raise RuntimeError("Speaker stream failed or timed out")
             time.sleep(.2)
+        if args.remember:
+            if input("Heard the test clearly through the panel speakers? Type SAVE to remember: ") == "SAVE":
+                route.remember(args.device, args.gain)
+                print("Saved the output name and tested gain on this host.")
     elif args.mode == "mock":
         if not sys.stdin.isatty():
             parser.error("Use an interactive terminal for mock or run demo.")

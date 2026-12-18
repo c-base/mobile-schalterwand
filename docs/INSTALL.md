@@ -4,7 +4,9 @@ Run the Python game on the Raspberry Pi 4. Connect the Uno to the Pi over USB se
 
 ## First run
 
-Copy the project or extract the release ZIP into a writable directory on Raspberry Pi OS. From that directory, as your normal operator user, run
+For a screenless Pi 4, use Raspberry Pi Imager to install Raspberry Pi OS Lite (64-bit) on a spare microSD. Imaging erases the selected card. Set a username, hostname, SSH access and network connection in Imager. The [headless setup guide](https://www.raspberrypi.com/documentation/computers/getting-started.html) covers first boot.
+
+Extract the release ZIP into your home directory on Raspberry Pi OS. For the optional boot service, use the resulting path `/home/USERNAME/unter-druck`. From the extracted directory, as your normal operator user, run
 
 ```sh
 sudo apt update
@@ -28,11 +30,13 @@ For Windows development use `py -m venv .venv`, then `.\.venv\Scripts\python.exe
 Turn the speaker volume down and run `python app.py devices`. Look for the Pi's analogue output, often labeled **Headphones**. The speakers themselves won't appear as a USB audio device. Replace N below with the analogue output number shown on this boot. With owner consent, run the soundcheck and listen for “Kassandra. Engineering audio check.” Confirm that it comes from the panel speakers before starting the keyboard game.
 
 ```sh
-python app.py soundcheck --device N
+python app.py soundcheck --device N --remember
 python app.py mock --device N --gain 0.06
 ```
 
-Confirm intelligibility and volume in the room. The software ceiling is 0.20 of full scale. A software setting cannot establish room volume. Gain defaults to 0.06 for the check and 0.12 for play. No system volume changes are made. In a terminal, M toggles mute, Q or Ctrl+C stops. No physical stop button is mapped.
+Type SAVE only after hearing the correct speaker. This records the device name, audio API and tested gain in `config/audio_output.json` on this Pi. If an output is missing, renamed or ambiguous, repeat the soundcheck. Choose a specific hardware output for unattended play. Keep this file local to the Pi.
+
+Confirm intelligibility and volume in the room. The software ceiling is 0.20 of full scale. A software setting cannot establish room volume. Gain defaults to 0.06 for the check. Play with a saved output reuses that level. Explicit `--device N` without `--gain` uses 0.12. No system volume changes are made. In a terminal, M toggles mute, Q or Ctrl+C stops. No physical stop button is mapped.
 
 ## Commission the live switches
 
@@ -41,7 +45,27 @@ Only proceed with an owner-confirmed isolated low-voltage panel, secure on its c
 1. Run `python app.py monitor --seconds 30`. A single matching Uno is selected automatically. If necessary add `--port /dev/ttyACM0` or `--port COM5` to select the correct enumerated port. The monitor prints changes and occasional SW1 reports. If there are no reports, see [the hardware notes](PANEL_MAP.md). A change-only protocol cannot supply the fresh snapshots required here.
 2. Select latching controls. Use `python app.py commission --confirm-isolated` for five roles, or add `--reduced` for three. Leave all switches still until prompted. Start at OFF and LOW. Type a physical label/location for each role, move one control, hold it for two reports, then return it as prompted. The trim control needs three **distinct** raw positions. Left and right share one code. Choose two-position latches for binary roles.
 3. Review the observed map, type SAVE and fill in the [removable labels](crew.html). The private `config/panel_profile.json` stores the Uno serial number, physical locations and ordered positions. If commissioning on the laptop, copy that file separately to the Pi. It is intentionally excluded from Git and the generic release. Preserve the old file before remapping.
-4. Start `python app.py play --device N --gain 0.06`. Wait for two matching reports and ERIKA's ready message. Only labeled switches matter. Follow START, RESERVE BUS, DRIVE ISOLATE, THERMAL TRIM and VERIFY. In reduced mode trim and verification are automatic. Use START alone at the beginning. Keep other switches still when engaging VERIFY.
+4. Run `python app.py check` to match both saved device identities without opening the serial port or playing audio. Then run `python app.py play`. Wait for two matching reports and ERIKA's ready message. Only labeled switches matter. Follow START, RESERVE BUS, DRIVE ISOLATE, THERMAL TRIM and VERIFY. In reduced mode trim and verification are automatic. Use START alone at the beginning. Keep other switches still when engaging VERIFY.
 5. The briefing lasts 20 seconds. The 180-second clock then starts. Hold the controls until ERIKA announces success or containment loss. After the debrief return the switches to OFF and trim to LOW. A held START cannot start the next round.
 
 Unplugging the controller, stale or queued reports, or an unrecognized mapped position stop play. Reconnect, inspect the controls, recheck audio device numbers and deliberately relaunch. The game requires a fresh snapshot even after a crash. It cannot stop any independent Arduino lamp routine. Run under operator supervision until the hardware acceptance checks pass.
+
+## Optional startup on power-up
+
+After confirming a physical round, stop the foreground game with Q. From the project directory on the Pi, use the same operator account that saved the profiles. The following commands install and enable a systemd service. Keep the system running under the operator's regular username.
+
+```sh
+sudo install -m 0644 deploy/unter-druck@.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now "unter-druck@$USER.service"
+sudo systemctl status "unter-druck@$USER.service"
+```
+
+The service waits up to 15 checks for the Uno and audio device to appear. Players must still switch START on. If the panel disconnects later, the service stays stopped until the operator restarts it. To inspect, stop, deliberately restart or disable startup, use the corresponding command below.
+
+```sh
+sudo journalctl -u "unter-druck@$USER.service" -n 40
+sudo systemctl stop "unter-druck@$USER.service"
+sudo systemctl restart "unter-druck@$USER.service"
+sudo systemctl disable --now "unter-druck@$USER.service"
+```

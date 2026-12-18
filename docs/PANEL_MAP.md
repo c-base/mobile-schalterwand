@@ -5,7 +5,7 @@
 - Windows and Arduino CLI identified an Arduino Uno at COM5, USB 2341:0043. See [Arduino board definitions](https://raw.githubusercontent.com/arduino/ArduinoCore-avr/master/boards.txt) and [Uno USB serial and automatic reset](https://store.arduino.cc/products/arduino-uno-rev3). COM3 and COM4 were Bluetooth ports and were left alone.
 - With RTS and DTR requested off, two independent receive-only checks at 115200 baud, 8N1, lasting 14 and 220 seconds, each received **zero bytes**. No physical switch movement was confirmed. No host serial payloads, lamp commands, raw flash reads, EEPROM reads or uploads were performed. The identity of the installed sketch remains unknown.
 - The owner identified a USB-A power lead and a 3.5 mm stereo cable. The planned audio path is the Raspberry Pi 4's analogue jack to the speakers. This explains the lack of a USB audio endpoint on Windows. The Pi output selection and room volume still need a physical soundcheck.
-- No Raspberry Pi endpoint was supplied. No network discovery was attempted. The host software was exercised on Windows, with simulated serial traffic and offline audio rendering. No Pi deployment, physical round, timing measurement or room playtest is claimed.
+- The target Pi 4 is awaiting a microSD card. No network discovery was attempted. The host software was exercised on Windows and Ubuntu under WSL. No Pi deployment, physical round, timing measurement or room playtest is claimed.
 - The starting files are archived on the development machine in `%LOCALAPPDATA%\UnterDruck\backups\before-game-20261218-200705.zip`. SHA-256 `4CDC3227BE54AC58454FF77240914BFF3E880F42424163D1FE3E621F3A3F6067`. This backup covers source and design files only. The original C++ is preserved in `firmware/schalterwand-firmware`.
 
 ## What the repository documents
@@ -28,6 +28,10 @@ All 12 physical locations, detents and roles remain unverified. No real profile 
 In the original header the global constructor reads switches before setup. Its first register write calls delay(10) before Arduino initializes the timer. Compiling that source for the Uno and running the image in AVR8js reproduced the stall inside micros(), before any SPI transfers or serial output. This is a plausible cause, not proof of the installed image. The old code also shadows previous-position fields, never updates them in tick(), spends roughly three seconds per full cycle if it runs, and has fall-through in setLed(). No serial command receiver is present.
 
 The separate [optional panel reader](../firmware/panel_reader/panel_reader.ino) initializes SPI first, scans every 5 ms, debounces over 20 ms and reports complete snapshots every 50 ms. It keeps all LED bits at zero and accepts no host commands. **Scanning actively drives the matrix.** The 100 µs settling delay, polarity, circuit isolation and physical behavior have not been verified. Do not install without owner authorization, confirmed wiring and a recoverable controller backup. No installation is part of the Pi setup script.
+
+## Test record · v0.1.1
+
+- Added optional startup after a confirmed soundcheck and commissioning. Three additional tests cover audio device renumbering, missing or ambiguous outputs and device checks without playback or serial access. All 27 tests passed under Ubuntu x86-64 on WSL. The systemd unit passed `systemd-analyze verify`. The start script ran with a Linux pseudo-terminal, simulated USB identity, synthetic 20 Hz switch reports and a silent ALSA output. The host entered orientation on START and exited on disconnection. Boot on the actual Pi and audible output remain untested.
 
 ## Test record · v0.1.0
 

@@ -1,0 +1,19 @@
+[Unit]
+Description=UNTER DRUCK Blackout for %i
+After=sound.target
+ConditionPathExists=/home/%i/unter-druck/config/panel_profile.json
+ConditionPathExists=/home/%i/unter-druck/config/audio_output.json
+
+[Service]
+Type=simple
+User=%i
+SupplementaryGroups=audio dialout
+WorkingDirectory=/home/%i/unter-druck
+ExecStart=/bin/sh /home/%i/unter-druck/deploy/start-pi.sh
+KillSignal=SIGINT
+TimeoutStopSec=5
+Restart=no
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
