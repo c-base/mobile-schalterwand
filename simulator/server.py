@@ -4,20 +4,23 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import tempfile
 import threading
 import time
 import webbrowser
 
 from audio.player import prepare
+from simulator import jack
 from simulator.board import Board, simulator_lines
 from simulator.live import PanelSession
 
 STATIC = Path(__file__).with_name("static")
 FILES = {"/": ("index.html", "text/html")}
+FILES["/panel-map.json"] = ("panel-map.json", "application/json")
 for mime, names in (
-    ("text/javascript", ("panel.js", "sound.js", "instruments.js", "tools.js")),
-    ("text/css", ("panel.css", "instruments.css", "tools.css")),
+    ("text/javascript", ("panel.js", "sound.js", "instruments.js", "tools.js", "activity.js")),
+    ("text/css", ("panel.css", "instruments.css", "tools.css", "activity.css")),
     ("image/svg+xml", ("texture.svg", "wear.svg")),
 ):
     FILES.update({"/" + name: (name, mime) for name in names})
@@ -62,7 +65,7 @@ def save_audio(path, data):
 
 
 class Console(ThreadingHTTPServer):
-    def __init__(self, port=0, *, preferences=None, allow_panel=False):
+    def __init__(self, port=0, *, preferences=None, allow_panel=False, pi_jack=False):
         super().__init__(("127.0.0.1", port), Handler)
         self.board = PanelSession(Board(), allowed=allow_panel)
         self.origin = f"http://127.0.0.1:{self.server_port}"
@@ -70,6 +73,8 @@ class Console(ThreadingHTTPServer):
         self.preferences = audio_path() if preferences is None else Path(preferences)
         self.voice_lock = threading.Lock()
         self.voices = {}
+        self.pi_jack = pi_jack
+        self.jack_lock = threading.Lock()
         self.last_seen = time.monotonic()
 
     def server_close(self):
@@ -130,8 +135,32 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_error(503)
         self.send_error(404)
 
+    def test_jack(self, request):
+        if not self.server.pi_jack or self.headers.get("Origin") != self.server.origin:
+            return self.send_error(403)
+        if not isinstance(request, dict):
+            raise ValueError()
+        channel = request.pop("channel", None)
+        validate_audio(request)
+        if channel not in ("SPK_L", "SPK_R") or request["muted"] or not request["volume"]:
+            raise ValueError()
+        with self.server.lock:
+            if self.server.board.activity is None:
+                raise ValueError()
+        if not self.server.jack_lock.acquire(blocking=False):
+            return self.send_error(409)
+        try:
+            print(f"Testing Pi jack {channel} at master {request['volume']}%", flush=True)
+            jack.play(channel, request["volume"])
+        except (OSError, subprocess.SubprocessError) as exc:
+            print(f"Pi jack test failed: {exc}", flush=True)
+            return self.send_error(503)
+        finally:
+            self.server.jack_lock.release()
+        return self.send(b"{}", "application/json")
+
     def do_POST(self):
-        if (not self.allowed() or self.path not in ("/board", "/preferences")
+        if (not self.allowed() or self.path not in ("/board", "/preferences", "/jack")
                 or self.headers.get_content_type() != "application/json"):
             return self.send_error(403)
         try:
@@ -139,6 +168,8 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < size <= 512:
                 raise ValueError()
             command = json.loads(self.rfile.read(size))
+            if self.path == "/jack":
+                return self.test_jack(command)
             with self.server.lock:
                 self.server.last_seen = time.monotonic()
                 if self.path == "/preferences":
@@ -147,6 +178,7 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     self.server.board.control(**command)
                     state = self.server.board.state()
+                    state["piJack"] = self.server.pi_jack
         except (ValueError, TypeError):
             return self.send_error(400)
         except OSError:
@@ -154,8 +186,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send(json.dumps(state).encode(), "application/json")
 
 
-def launch(port=0, browser=True, *, allow_panel=False):
-    with Console(port, allow_panel=allow_panel) as server:
+def launch(port=0, browser=True, *, allow_panel=False, pi_jack=False):
+    with Console(port, allow_panel=allow_panel, pi_jack=pi_jack) as server:
         print(f"Virtual panel at {server.origin}/  |  Ctrl+C stops the simulator", flush=True)
         if browser:
             webbrowser.open(server.origin + "/")

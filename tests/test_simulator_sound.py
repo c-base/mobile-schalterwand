@@ -7,13 +7,16 @@ import threading
 import unittest
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+from unittest.mock import patch
+import struct
 
 from simulator.server import Console
+from simulator.jack import samples
 
 
 @contextmanager
-def serving(path):
-    with Console(preferences=path) as server:
+def serving(path, **options):
+    with Console(preferences=path, **options) as server:
         thread = threading.Thread(target=server.serve_forever, args=(.02,), daemon=True)
         thread.start()
         try:
@@ -31,6 +34,36 @@ def preferences(url, data=None, **headers):
 
 
 class SimulatorSoundTests(unittest.TestCase):
+    def test_jack_tone_is_faded_isolated_and_limited(self):
+        for selected, channel in enumerate(("SPK_L", "SPK_R")):
+            raw = samples(channel, 100)
+            self.assertEqual(len(raw), 36000 * 4)
+            left, right = zip(*struct.iter_unpack("<hh", raw))
+            active = (left, right)[selected]
+            self.assertEqual(set((right, left)[selected]), {0})
+            self.assertEqual((active[0], active[-1]), (0, 0))
+            self.assertTrue(3000 < max(map(abs, active)) <= 3277)
+            self.assertEqual(samples(channel, 0), bytes(len(raw)))
+
+    def test_jack_requires_pi_mode_origin_watch_and_volume(self):
+        with TemporaryDirectory() as root, patch("simulator.jack.play") as play:
+            for enabled in (False, True):
+                with serving(Path(root)/"prefs", pi_jack=enabled) as url:
+                    origin = url.removesuffix("/preferences")
+                    data = dict(channel="SPK_L", volume=10, muted=False)
+                    for payload, src, code in (
+                        (data, "https://invalid.example", 403),
+                        (data, origin, 400),
+                        (dict(data, muted=True), origin, 400),
+                        (dict(data, volume=0), origin, 400),
+                        (dict(data, channel="bad"), origin, 400),
+                    ):
+                        with self.assertRaises(HTTPError) as error:
+                            preferences(origin+"/jack", payload, Origin=src)
+                        self.assertEqual(error.exception.code, code if enabled else 403)
+                        error.exception.close()
+            play.assert_not_called()
+
     def test_persistent_mute_preserves_volume_across_restarts(self):
         with TemporaryDirectory() as root:
             path = Path(root) / "settings" / "sound.json"

@@ -172,6 +172,93 @@ class PanelSessionTests(unittest.TestCase):
         self.assertIn("Browser", state["panelError"])
         self.link.close.assert_called_once()
 
+    def watch(self):
+        self.session.allowed = False  # No permission for commissioned play.
+        self.session.control("source", "watch", "confirm-isolated")
+        self.load.assert_not_called()
+        self.find.assert_called_with()
+
+    def test_watch_is_explicit_and_never_plays(self):
+        with self.assertRaises(ValueError):
+            self.session.control("source", "watch")
+        self.open.assert_not_called()
+        self.watch()
+        self.input.put(b"SW1: Up\r\nSW1: Up\r\nSW1")
+        self.input.put(b": Down\r\nSW12: Invalid\r\nSW13: Up\nSW12: Left or Right\n")
+        s = self.wait("records", 5)
+        self.assertEqual(s["positions"], ["Down"] + [None] * 10 + ["Left or Right"])
+        self.assertEqual(s["badLines"], 1)
+        self.assertEqual([e["channel"] for e in s["recent"]], [12, 1])
+        self.assertTrue(s["rotaries"][0]["changed"])
+        self.assertEqual(s["phase"], "WATCH")
+        self.assertFalse(s["events"] or any(l["lit"] for l in s["lamps"]))
+        for action in ("lamp", "meter", "rotate", "switch", "link", "reset"):
+            with self.assertRaises(ValueError):
+                self.session.control(action)
+        self.session.control("source", "virtual")
+        self.link.close.assert_called_once()
+        self.assertEqual(self.session.state()["phase"], "IDLE")
+
+    def test_watch_disconnect_retry_and_expiry(self):
+        self.watch()
+        self.input.put(b"SW2: Up\n")
+        self.wait("records", 1)
+        for t in (2, 4, 6, 8):
+            self.now = t
+            self.session.control("poll")
+        self.input.put(b"SW3: Down\n")
+        s = self.wait("records", 2)
+        self.assertEqual(s["positions"][:3], [None, None, "Down"])
+        self.input.put(OSError("gone"))
+        self.assertFalse(self.wait("panelError", "gone")["connected"])
+        self.watch()
+        self.assertEqual(self.session.state()["records"], 0)
+        self.input.put(b"SW3: Up\n")
+        self.assertFalse(self.wait("connected", True)["recent"])
+        self.now += 4
+        self.assertIn("Browser", self.wait("connected", False)["panelError"])
+
+    def test_watch_lamp_reports_and_contact_history(self):
+        self.watch()
+        self.input.put(b"Loop: 31\r\nL01: Off\nL08: Bl")
+        self.input.put(b"ink\r\nL03: On\nL09: On\nLED1: On\nSW1: Up\nSW1: Down\nSW1: Invalid\n")
+        s = self.wait("records", 3)
+        self.assertEqual(s["lastLoop"], 31)
+        self.assertEqual(s["badLines"], 2)
+        self.assertEqual(s["rotaries"][0]["observed"], ["Down", "Up"])
+        self.assertEqual(s["rotaries"][0]["detents"], 4)
+        self.assertEqual(s["lampCoverage"], 3)
+        self.assertEqual(s["lamps"][0]["report"], "Off")
+        self.assertIsNone(s["lamps"][1]["report"])
+        self.assertTrue(s["lamps"][2]["lit"])
+        self.assertTrue(s["lamps"][7]["blinking"])
+        for self.now in (2, 4, 6, 7):
+            self.session.control("poll")
+        self.assertEqual(self.session.state()["lampCoverage"], 0)
+        self.assertFalse(self.session.state()["connected"])
+        self.input.put(b"L05: On\n")
+        s = self.wait("lampCoverage", 1)
+        self.assertTrue(s["connected"])
+        self.assertFalse(any(s["positions"]))
+        self.input.put(OSError("gone"))
+        self.assertEqual(self.wait("panelError", "gone")["lampCoverage"], 0)
+
+    def test_watch_silent_uno_is_not_a_snapshot(self):
+        self.watch()
+        for t in range(1, 13):
+            self.now = t
+            self.session.control("poll")
+        s = self.session.state()
+        self.assertTrue(s["usbOpen"])
+        self.assertFalse(s["connected"] or s["bytesRead"])
+        self.assertEqual(s["positions"], [None]*12)
+        self.link.close.assert_not_called()
+        self.input.put(b"garbage\n")
+        self.assertEqual(self.wait("bytesRead", 8)["badLines"], 1)
+        self.input.put(b"SW4: Up\n")
+        self.assertEqual(self.wait("records", 1)["positions"][3], "Up")
+        self.assertEqual(self.open.call_count, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

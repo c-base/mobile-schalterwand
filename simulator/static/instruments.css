@@ -158,26 +158,13 @@
   --shade: #534113;
 }
 #L03,
-#L04 {
-  --tint: 221 28 24;
-  --base: #722524;
-  --shade: #321312;
-}
+#L04,
 #L05,
-#L06 {
+#L06,
+#L08 {
   --tint: 255 42 21;
   --base: #bf2d1f;
   --shade: #641612;
-}
-#L07 {
-  --tint: 255 139 12;
-  --base: #b66912;
-  --shade: #66330d;
-}
-#L08 {
-  --tint: 181 157 199;
-  --base: #78667a;
-  --shade: #493d4c;
 }
 .lens {
   position: absolute;

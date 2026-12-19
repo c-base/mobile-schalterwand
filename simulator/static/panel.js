@@ -62,8 +62,14 @@ function renderTime(seconds) {
 }
 function draw(s) {
   const old = current,
-    live = s.source === "physical";
+    live = s.source !== "virtual";
   current = s;
+  showActivity(s);
+  if (s.source === "watch") {
+    paintPanel(s, old);
+    audio.update(s);
+    return;
+  }
   renderTime(s.connected ? s.remaining : null);
   text($("#phase"), s.paused ? "Paused" : phaseNames[s.phase]);
   text($("#countdown"), s.connected && !s.paused && s.countdown ? s.countdown + " s" : "");
@@ -92,6 +98,7 @@ function command(action, value, position) {
       let s;
       try {
         const r = await fetch("/board", {
+          signal: AbortSignal.timeout(4000),
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action, value, position }),
@@ -101,6 +108,10 @@ function command(action, value, position) {
         s = await r.json();
       } catch {
         audio.disable();
+        if (current?.source === "watch") {
+          draw({ ...current, connected: false, usbOpen: false, positions: Array(12).fill(null),
+            panelError: "Server offline. Reopen the simulator and keep its terminal open." });
+        }
         text($("#phase"), "Server offline");
         text($("#message"), "Restart Board Simulator to reconnect.");
         $("#port").classList.add("down");
@@ -145,6 +156,29 @@ function changeVolume(n) {
   enableSound();
 }
 async function testSpeaker(id) {
+  if (current?.source === "watch" && $("#testRoute").value === "jack") {
+    if (!audio.gain) return toast("Unmute and raise master volume to test.");
+    if (testingJack) return;
+    testingJack = true;
+    const node = $("#" + id);
+    node.classList.add("testing");
+    try {
+      const response = await fetch("/jack", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ channel: id, volume: audio.volume, muted: audio.muted }),
+        signal: AbortSignal.timeout(4000),
+      });
+      if (!response.ok) throw Error();
+      toast("Pi playback finished. Listen for the selected channel at the 3.5 mm jack.");
+    } catch {
+      toast("Pi jack test failed. Check the SSH window and ALSA device.");
+    } finally {
+      testingJack = false;
+      node.classList.remove("testing");
+    }
+    return;
+  }
   try {
     if (await audio.test(id)) {
       const node = $("#" + id);
@@ -161,8 +195,10 @@ async function testSpeaker(id) {
       : "Resume the simulation or wait for the test to finish.",
   );
 }
+let testingJack = false;
 buildPanel();
 setupTools();
+setupActivity();
 audio.restore().then(volumeUI);
 $("#sound").onclick = () => {
   audio.setMuted(!audio.muted);
@@ -176,18 +212,18 @@ for (const b of document.querySelectorAll("[data-speed]"))
 $("#help").onclick = () => $("#manual").showModal();
 $("#manual [data-close]").onclick = () => $("#manual").close();
 document.addEventListener("click", (e) => {
-  if (e.target.closest(".control") && !current?.paused) enableSound();
+  if (current?.source !== "watch" && e.target.closest(".control") && !current?.paused) enableSound();
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !$("#manual").open) closeTools();
-  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || $("#manual").open || e.target.matches("select,input"))
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || $("dialog[open]") || e.target.matches("select,input"))
     return;
   const key = e.key.toLowerCase(),
     role = { s: "start", r: "reserve_bus", i: "drive_isolate", v: "verify" }[key];
   if (key === "m") $("#sound").click();
-  if (key === "p") $("#pauseButton").click();
-  if (key === "?") $("#help").click();
-  if (!current || current.paused || current.source === "physical") return;
+  if (key === "p" && current?.source === "virtual") $("#pauseButton").click();
+  if (key === "?" && current?.source !== "watch") $("#help").click();
+  if (!current || current.paused || current.source !== "virtual") return;
   const idx = current.rotaries.findIndex((r) => r.role === role);
   if (idx >= 0) {
     enableSound();
@@ -198,7 +234,12 @@ document.addEventListener("keydown", (e) => {
     command("rotate", trim.id, trim.detents === 2 ? Math.min(+key - 1, 1) : (+key - 1) / 2);
   }
 });
-command("poll");
+command("poll").then(() => {
+  if (location.hash === "#watch" && current?.source === "virtual") {
+    history.replaceState(null, "", location.pathname);
+    $("#watch").click();
+  }
+});
 setInterval(async () => {
   if (polling) return;
   polling = true;

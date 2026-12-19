@@ -186,7 +186,8 @@ window.BoardAudio = class BoardAudio {
   }
 
   async test(id) {
-    if (!["SPK_L", "SPK_R"].includes(id) || !this.gain || !this.state?.connected || this.state.paused)
+    if (!["SPK_L", "SPK_R"].includes(id) || !this.gain || this.state?.paused ||
+        (!this.state?.connected && this.state?.source !== "watch"))
       return false;
     await this.enable();
     if (!this.output) return false;
@@ -314,6 +315,12 @@ window.BoardAudio = class BoardAudio {
     const last = this.state;
     this.state = state;
     if (!this.ctx || !this.gain) return;
+    if (state.source === "watch") {
+      if (last?.source !== "watch" || last.generation !== state.generation) this.stop();
+      if (!this.output) this.start();
+      // The ambience level starts at zero. Only a speaker test can make sound.
+      return;
+    }
     if (state.generation !== last?.generation || state.paused || !state.connected) this.stop();
     if (state.paused || !state.connected) return;
     const opening = !this.output;

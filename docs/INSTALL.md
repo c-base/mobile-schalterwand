@@ -25,9 +25,31 @@ For Windows development use `py -m venv .venv`, then `.\.venv\Scripts\python.exe
 - `python app.py mock` uses latching keys. Toggle S for START, R for RESERVE BUS, I for DRIVE ISOLATE, V for VERIFY. Use 1, 2 and 3 for LOW, BAND and HIGH. The mission only accepts a fresh VERIFY when ERIKA asks. At the end toggle the controls back off and set trim to 1.
 - `python -m unittest discover -v` runs offline checks. The audio tests need NumPy and eSpeak NG for full coverage.
 
+## Watch board
+
+Use one Arduino Uno R3 (USB 2341:0043) connected to the computer hosting the simulator. Opening the serial port may reset the Uno. Confirm isolation and stop any other game or serial monitor first. The portable Windows executable includes pySerial. From source, run the simulator with the project environment or install `pyserial==3.5`.
+
+For an Uno attached to the Pi, use **Watch Pi Board.cmd** on the development PC. The shortcut uses the original card's saved host key and last known address if available. On a different machine or after an address change, run the following from the source directory with a verified SSH destination.
+
+```sh
+python -m simulator.pi alien@unter-druck.local
+```
+
+The launcher uses SSH with local port forwarding. It copies only the simulator and required resources into a temporary directory on the Pi and uses the installed game environment or system Python 3.10+ with pySerial. The game installation stays unchanged. Keep the terminal open and use one browser tab. Closing the tab stops input after three seconds and the temporary server exits after two minutes without polling.
+
+The Pi launcher checks USB enumeration and opens the board confirmation in a new tab. Keep the SSH window open. On the local simulator, select **Watch board**. Confirm to listen at 115200 baud. Each valid SW1–SW12 line updates one selector. The initial reading establishes its position. Subsequent changes highlight for 1.4 seconds. **Open** means neither contact is closed. Both possible clock positions are displayed. An open contact can give the same reading. **Invalid** indicates conflicting contacts. Unseen channels and those silent for seven seconds show a dash.
+
+The monitor keeps listening during silence as long as the browser polls. **USB open** means the serial port opened. If the byte count stays at zero while you turn a selector, the host has received nothing from the Uno. If bytes increase but records stay at zero, check the firmware's protocol and baud rate. **Offline** indicates a connection problem. Check the message, then retry after fixing the cause. The mission still requires complete, fresh reports.
+
+**Watch board** is silent until you click a speaker grille. Use **Browser audio** to test the computer displaying the simulator. The Pi launcher also offers **Pi 3.5 mm jack** for a short left or right tone using the Pi's ALSA Headphones device. Turn the speakers down first. Both tests use the current master setting at the start of playback. A completed command does not establish that the sound reached the speakers. Neither test requires incoming switch reports.
+
+The default placement uses the measured panel order. Open **Panel map** from Watch board or the offline I/O monitor. **Rear** mirrors each row while preserving front IDs. **Use panel order** applies the [verified layout](PANEL_MAP.md#rear-inspection-and-display-map). Move one physical selector at a time when the panel has been cleared for testing. Reassigning a channel swaps locations. Record the mechanical stop count separately. **Seen** lists distinct valid readings for this session. **Export map** saves selector assignments and stop counts. **Import map** reloads them into this tab without changing the mission profile. **Stop watching** returns to the virtual panel.
+
+Watch board recognizes legacy loop counters and switch records. An optional receive-only extension accepts front-position reports such as `L01: On`, `L02: Off` or `L08: Blink` terminated by LF or CRLF. Each report expires after seven seconds. A question mark means no fresh report. [UD1](UNO.md) sends channel states in a single status line. The installed legacy sketch and the optional switch reader do not send lamp records. Reporting a commanded state would not prove the lamp physically lit. No channel number is inferred from a firmware LED name.
+
 ## Supervised simulator input
 
-The portable Windows build is virtual-only. With the source edition, install the normal project dependencies and commission the controls first. Only use this option on a secured, isolated low-voltage panel disconnected from machinery. Stop any running game or service using the serial port. Run this command on the PC connected directly to the Uno, with the confirmed profile present.
+To play the mission with physical switches, use the source edition, install the normal project dependencies and commission the controls first. Only use this option on a secured, isolated low-voltage panel disconnected from machinery. Stop any running game or service using the serial port. Run this command on the PC connected directly to the Uno, with the confirmed profile present.
 
 ```sh
 python app.py simulator --allow-panel --confirm-isolated

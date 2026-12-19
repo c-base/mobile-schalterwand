@@ -22,7 +22,7 @@ def build():
                 "--name", "Unter Druck - Board Simulator", "--log-level", "WARN",
                 "--paths", str(root), "--specpath", work, "--workpath", work,
                 "--distpath", str(root / "dist")]
-        for module in ("numpy", "sounddevice", "serial"):
+        for module in ("numpy", "sounddevice"):
             args.extend(["--exclude-module", module])
         for item in assets:
             args.extend(["--add-data", item])

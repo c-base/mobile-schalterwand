@@ -5,6 +5,7 @@ import threading
 from core.mission import Mission
 from hardware.panel import Profile, Stream
 from hardware.uno import find_uno, open_port
+from simulator.activity import Activity
 from simulator.board import Board
 from simulator.panel import SELECTOR, UNUSED
 
@@ -23,6 +24,7 @@ class PanelSession:
         self._lock = threading.Lock()
         self._stop = threading.Event()
         self._thread = None
+        self.activity = None
 
     @property
     def physical(self):
@@ -41,11 +43,18 @@ class PanelSession:
             if value == "virtual":
                 if self.physical:
                     self.close()
+                    self.activity = None
                     self.virtual.generation = self.board.generation
                     self.board = self.virtual
                     self.board.reset()
                     self.error = ""
-            elif value == "physical" and self.allowed:
+            elif value == "watch" and position == "confirm-isolated":
+                if not self.physical or (self.activity and self.error):
+                    self.close()
+                    self._watch()
+                else:
+                    raise ValueError("Disconnect the current panel first")
+            elif value == "physical" and self.allowed and not self.activity:
                 if not self.physical or self.error:
                     self.close()
                     self._connect()
@@ -57,7 +66,7 @@ class PanelSession:
             with self._lock:
                 if action == "poll":
                     self._heartbeat = self.board.clock()
-                elif action in ("lamp", "meter"):
+                elif not self.activity and action in ("lamp", "meter"):
                     self.board.panel.configure(action, value, position)
                 else:
                     raise ValueError("Switch back to virtual input to edit the controls")
@@ -67,6 +76,8 @@ class PanelSession:
             state = self.board.state()
             state.update(source="physical" if self.physical else "virtual",
                          liveAllowed=self.allowed, panelError=self.error)
+            if self.activity:
+                return self.activity.display(state, self.board.clock(), self.error)
             if self.physical:
                 if not self.board.connected:
                     state["message"] = self.error or "Waiting for two matching reports. Hold switches still."
@@ -79,6 +90,46 @@ class PanelSession:
             self._stop.set()
             self._thread.join()
             self._thread = None
+
+    def _watch(self):
+        self.error = ""
+        self._stop.clear()
+        self.activity = Activity(self.virtual.clock())
+        self.board = Board(self.virtual.clock)
+        self.board.generation = self.virtual.generation + 1
+        self.board.connected = False
+        try:
+            device = find_uno()
+            self.activity.port = device.device
+            link = open_port(device)
+        except ImportError:
+            self.error = "Install pyserial in the simulator's Python environment."
+            return
+        except (OSError, ValueError) as exc:
+            self.error = str(exc)
+            return
+        self._start_reader(link, None)
+
+    def _listen(self, link):
+        # A legacy controller may only send events on a switch change. Silence
+        # is diagnostic information, not a reason to close a healthy port.
+        activity = self.activity
+        next_status = activity.started + 10
+        print(f"Watching {activity.port} at 115200 baud. Move a switch now.", flush=True)
+        while not self._stop.wait(.01):
+            chunk = link.read(4096)
+            with self._lock:
+                now = self.board.clock()
+                if now - self._heartbeat > 3:
+                    raise ConnectionError("Browser stopped polling. Reconnect to listen.")
+                count = activity.count
+                if chunk:
+                    activity.feed(chunk, now)
+                if now >= next_status or (not count and activity.count):
+                    print(f"USB {activity.port} after {int(now - activity.started)}s | "
+                          f"{activity.bytes_read} bytes, {activity.count} switch records, "
+                          f"{activity.decoder.bad_lines} rejected, {activity.changes} changes", flush=True)
+                    next_status = now + 10
 
     def _connect(self):
         self.error = ""
@@ -115,7 +166,10 @@ class PanelSession:
         except (OSError, ValueError, ImportError) as exc:
             self.error = f"Cannot open the commissioned Uno. {exc}"
             return
-        self._heartbeat = live.clock()
+        self._start_reader(link, profile)
+
+    def _start_reader(self, link, profile):
+        self._heartbeat = self.board.clock()
         reader = threading.Thread(target=self._receive, args=(link, profile), daemon=True)
         try:
             reader.start()
@@ -130,6 +184,9 @@ class PanelSession:
         reason = "Panel reader stopped. Reconnect for a fresh scan."
         try:
             with closing(link):
+                if profile is None:
+                    self._listen(link)
+                    return
                 stream = Stream(link)
                 previous = None
                 started = board.clock()

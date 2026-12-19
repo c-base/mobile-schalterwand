@@ -8,9 +8,11 @@
     <link rel="stylesheet" href="panel.css" />
     <link rel="stylesheet" href="instruments.css" />
     <link rel="stylesheet" href="tools.css" />
+    <link rel="stylesheet" href="activity.css" />
     <script defer src="sound.js"></script>
     <script defer src="instruments.js"></script>
     <script defer src="tools.js"></script>
+    <script defer src="activity.js"></script>
     <script defer src="panel.js"></script>
   </head>
   <body>
@@ -46,14 +48,19 @@
         </div>
         <nav aria-label="Simulation controls">
           <div id="port"><i class="led"></i><span>Virtual Uno</span></div>
+          <button id="watch" title="Watch physical switch activity">
+            <svg viewBox="0 0 24 24"><path d="M1 12h5l4-9 4 18 4-9h5"/></svg><span>Watch board</span>
+          </button>
+          <button id="mapBoard" hidden>Panel map</button>
+          <button id="retryWatch" hidden>Retry</button>
           <button id="pauseButton" title="Pause or resume (P)">
             <svg><use href="#pause" /></svg><span>Pause</span>
           </button>
           <button id="resetButton" title="Reset the mission and selectors">
             <svg><use href="#reset" /></svg><span>Reset</span>
           </button>
-          <button id="monitor" aria-controls="diagnostics" aria-expanded="false">
-            <svg><use href="#settings" /></svg>I/O monitor
+          <button id="monitor" aria-controls="diagnostics" aria-label="I/O monitor" aria-expanded="false">
+            <svg><use href="#settings" /></svg><span>I/O monitor</span>
           </button>
           <button id="help" title="Crew guide (?)" aria-label="Crew guide">
             <svg><use href="#book" /></svg>
@@ -71,6 +78,24 @@
           </section>
         </div>
         <aside class="rack" aria-label="Simulator controls">
+          <section id="activity" hidden>
+            <div class="chapter">Board activity<i></i></div>
+            <h2 id="signal" role="status"></h2>
+            <div class="display">
+              <div id="coverage"></div>
+                <div id="lampCoverage"></div>
+              <div id="stats"></div>
+            </div>
+            <p id="watchNote"></p>
+            <label id="speakerRoute">Click a grille to test
+              <select id="testRoute" aria-label="Speaker test output">
+                <option value="browser">Browser audio</option>
+                <option value="jack" hidden disabled>Pi 3.5 mm jack</option>
+              </select>
+            </label>
+            <div class="section-title">Recent changes</div>
+            <ol id="changes" aria-live="polite"></ol>
+          </section>
           <section class="mission">
             <div class="chapter"><span>Mission 01</span><i></i></div>
             <h2>Blackout</h2>
@@ -135,11 +160,38 @@
             </select></label
           >
           <button id="link">Disconnect</button>
+          <button id="inspectMap">Panel map</button>
         </div>
         <p id="ioNote"></p>
         <div class="tabs" role="group" aria-label="I/O views"></div>
         <div id="inspector"></div>
       </section>
+      <dialog id="mapping" aria-labelledby="mapTitle">
+        <div class="heading">
+          <h2 id="mapTitle">Panel map</h2>
+          <button data-close aria-label="Close mapping"><svg><use href="#close" /></svg></button>
+        </div>
+        <div class="settings">
+          <div class="segments" aria-label="Viewing side">
+            <button id="frontMap" aria-pressed="true">Front</button>
+            <button id="rearMap" aria-pressed="false">Rear</button>
+          </div>
+          <button id="photoMap">Use panel order</button>
+          <button id="clearMap">Numeric order</button>
+        </div>
+        <p id="mapNote"></p>
+        <p id="lastMoved" aria-live="polite"></p>
+        <div id="topMap"></div>
+        <div id="assignments"></div>
+        <p>SW numbers swap when reassigned. Seen lists raw contact readings. Open means neither contact closed. Paired hours give the same reading.</p>
+        <p>CH is the verified lamp channel. UD1 reports commands. A question mark means no report. This map never drives hardware or changes game bindings.</p>
+        <div class="settings">
+          <button id="saveMap">Export map</button>
+          <button id="loadMap">Import map</button>
+          <input id="mapFile" hidden type="file" accept=".json,application/json">
+          <span id="mapStatus" role="status">Export to keep edits after closing this tab.</span>
+        </div>
+      </dialog>
       <dialog id="manual">
         <div class="heading">
           <h2>Blackout · crew guide</h2>

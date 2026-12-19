@@ -1,0 +1,194 @@
+.watching :is(.mission, .advice, .speeds, #pauseButton, #resetButton, #monitor, #help) {
+  display: none;
+}
+.watching .face :is(button:disabled, .dial) {
+  cursor: default;
+}
+#speakerRoute {
+  display: grid;
+  gap: 0.3em;
+  margin-bottom: 0.9em;
+}
+#testRoute {
+  font: inherit;
+  height: 2em;
+}
+.watching .control.unknown .handle {
+  visibility: hidden;
+}
+.watching .control.paired .handle i:before {
+  visibility: hidden;
+}
+.watching .invalid .tag {
+  color: #ff8869;
+  background: #422;
+}
+.watching .control:not(.target) .dial {
+  outline: none;
+}
+#activity {
+  flex: 1;
+  padding-top: 1.6cqw;
+  font-size: 1.2cqw;
+}
+#signal {
+  font: normal 2.85cqw Impact, var(--narrow);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 0.5cqw 0 1cqw;
+}
+#activity .display {
+  color: #ffac60;
+  font: 1.5cqw/1.5 var(--mono);
+}
+#stats {
+  font-size: 1.04cqw;
+  color: #c9c4b8;
+}
+#watchNote {
+  line-height: 1.3;
+  margin: 1em 0;
+  overflow-wrap: anywhere;
+}
+#changes {
+  list-style: none;
+  padding: 0;
+  margin: 0.6em 0;
+  font: 1.15cqw/1.55 var(--mono);
+  color: #c9c4b8;
+  white-space: pre;
+}
+#changes li:first-child, #assignments .changed, #lastMoved {
+  color: #ffac60;
+}
+.unreported .lens::after {
+  content: "?";
+  inset: 0;
+  background: #160f0c55;
+  color: #fff3d4;
+  font: bold 2.6cqw/1 var(--mono);
+  display: grid;
+  place-items: center;
+  text-shadow: 0 1px 3px #000;
+}
+#mapping {
+  width: min(94vw, 820px);
+  max-width: 94vw;
+}
+#mapping p, #mapStatus {
+  font-size: 14px;
+}
+#mapStatus {
+  color: #dbd3bc;
+}
+#topMap {
+  text-align: center;
+  padding: 9px;
+  margin-top: 12px;
+  font: 14px var(--mono);
+  background: #151718;
+  color: #ccc2a9;
+}
+#assignments {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+#assignments label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 5px;
+  font: 14px var(--mono);
+  padding: 8px 10px;
+  background: #191c1e;
+  border: 1px solid #444;
+  border-radius: 4px;
+}
+#assignments label.changed {
+  border-color: #ffac60;
+}
+#assignments label span, #assignments output, #assignments code {
+  grid-column: 1 / -1;
+  font-size: 12px;
+}
+#assignments code {
+  color: #c4b897;
+  letter-spacing: 0.06em;
+}
+#mapping .segments {
+  margin: 0;
+}
+#mapping .segments button {
+  font-size: 14px;
+  min-height: 31px;
+  padding: 0 12px;
+}
+#assignments input {
+  background: #292b2d;
+  border: 1px solid #555;
+  width: 58px;
+  padding: 3px;
+  color: inherit;
+}
+#assignments select {
+  font-size: 14px;
+  height: 27px;
+}
+#lampMap {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  text-align: center;
+  font: 13px var(--mono);
+}
+#lampMap span {
+  padding: 5px 0;
+  border-top: 3px solid #d95242;
+  background: #151718;
+}
+#lampMap .yellow {
+  border-color: #f0c248;
+}
+#lampMap strong {
+  display: block;
+  margin-top: 3px;
+}
+#lampMap small { display: block; color: #bfb9aa; padding-top: 3px; }
+@media (max-width: 980px) {
+  #activity {
+    grid-area: 1 / 1 / 3 / 3;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 3cqw;
+    font-size: 1.9cqw;
+  }
+  #signal { font-size: 4cqw; }
+  #activity .display { font-size: 2.4cqw; }
+  #stats { font-size: 1.7cqw; }
+  #activity .section-title { grid-area: 1 / 2; }
+  #changes {
+    grid-area: 2 / 2 / 6 / 3;
+    font-size: 2cqw;
+  }
+  #port { display: none; }
+}
+@media (max-width: 620px) {
+  #watch svg, .watching .brand svg { display: none; }
+  .brand, #watch { white-space: nowrap; }
+  nav #watch span { display: inline; }
+  nav button { padding-inline: 1.35cqw; }
+  h1 { font-size: 4.5cqw; }
+  #activity { font-size: 3.2cqw; }
+  #signal { font-size: 6cqw; }
+  #activity .display { font-size: 3.3cqw; }
+  #stats { font-size: 2.6cqw; }
+  #changes { font-size: 3cqw; }
+  #mapping { padding: 12px; }
+  #assignments { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  #assignments label { padding: 6px; }
+  #lampMap { font-size: 11px; gap: 2px; }
+  #topMap { font-size: 11px; padding: 6px 0; }
+}

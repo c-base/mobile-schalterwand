@@ -1,6 +1,6 @@
 # UNTER DRUCK · 01 Blackout
 
-The Raspberry Pi hosts the offline mission. The simulator runs the same mission on a computer without any hardware. The panel has 12 wired selectors and eight wired lamps. The four instrument windows are unwired. Physical USB support is receive-only until the installed firmware and lamp commands are verified.
+The Raspberry Pi hosts the offline mission. The simulator runs the same mission on a computer without any hardware. The panel has 12 wired selectors and eight wired lamps. The four instrument windows are unwired. All 12 selector channels and eight lamp channels have been mapped on the physical Uno. The [replacement firmware and Pi console](docs/UNO.md) support individual lamp pulses. The game and Watch board keep USB receive-only.
 
 ## Try the board simulator
 
@@ -20,7 +20,13 @@ Open **I/O monitor** for the following tests.
 | Instruments | M01–M04 display the reference markings by default. Choose a simulated quantity or a manual percentage to preview a working gauge. Select Unwired to restore the marking. |
 | Stereo | Test SPK_L or SPK_R independently and watch both output levels. |
 
-Bindings and output overrides stay local to the current session. The source and portable editions both default to virtual input and open no USB port. See [supervised input](docs/INSTALL.md#supervised-simulator-input) to select a commissioned Uno from the source edition.
+Bindings and output overrides stay local to the current session. Both editions start with virtual input and open no USB port. See [supervised input](docs/INSTALL.md#supervised-simulator-input) to play with a commissioned Uno.
+
+### Watch physical switches
+
+If the Uno is plugged into the Raspberry Pi, open **Watch Pi Board.cmd** on this PC and sign in to the Pi. If it is plugged directly into Windows, open **Board Simulator.cmd** or the portable executable. Choose **Watch board** and confirm only if the isolated panel can safely reset. Stop any other game using the serial port first.
+
+Move one switch. Its channel flashes amber and the old and new readings appear under **Recent changes**. Use **Panel map** to match channel numbers to the 12 physical locations. **I/O monitor → Panel map** also works offline. Select **Rear** to compare the wiring and **Use panel order** to restore the measured channel assignments. Export edits as JSON for reuse. **Stop watching** releases the port and restarts the virtual mission. This inspection works without a game profile. It sends no USB commands. A silent Uno produces no readings. See [setup and troubleshooting](docs/INSTALL.md#watch-board).
 
 The local server stops with Ctrl+C or after two minutes without a browser polling it. For automated tests run `python app.py simulator --no-browser --port 8765`. For the standalone Windows build install PyInstaller and eSpeak NG, then run `python -m simulator.build_windows`.
 
@@ -28,7 +34,7 @@ The local server stops with Ctrl+C or after two minutes without a browser pollin
 
 Run `python app.py demo` to see a full scripted rescue without hardware or downloads. Run `python app.py mock` to play in a terminal. **S** starts, **R** powers reserve, **I** isolates, **2** sets trim to band and **V** verifies when requested. **Q** stops. Add `--device N` for sound after setup.
 
-**Panel status** · The Uno appeared on COM5 in Windows and /dev/ttyACM0 on the Pi. Passive checks received no bytes. The Pi completed a scripted demo but its 3.5 mm output was inaudible through the panel speakers. Live play requires commissioning. No replacement firmware has been installed.
+**Panel status** · On the fresh Raspberry Pi OS Trixie card, the operator heard stereo tones and ERIKA clearly through the 3.5 mm jack at 80% system volume in a quiet room. The Uno appeared on COM5 in Windows and `/dev/ttyACM0` on the Pi. Passive checks received no bytes. Live play still requires switch reports and commissioning. No replacement firmware has been installed.
 
 - [Raspberry Pi installation and operator instructions](docs/INSTALL.md)
 - [Hardware inventory, tests and remaining checks](docs/PANEL_MAP.md)

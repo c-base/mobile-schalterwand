@@ -42,7 +42,7 @@ function label(el, name) {
 }
 function tickmarks(detents, master = false) {
   const count = detents || 21,
-    span = master || !detents ? 270 : detents === 2 ? 90 : detents === 3 ? 120 : 260;
+    span = master || !detents ? 270 : detents === 2 ? 90 : detents === 3 ? 120 : detents === 4 ? 270 : 260;
   let marks = "";
   for (let i = 0; i < count; i++) {
     const a = span * (i / (count - 1) - (master || !detents ? 0.5 : 0));
@@ -63,7 +63,7 @@ function buildKnob(el, master = false) {
 function angle(r) {
   return r.detents === 0
     ? 270 * r.value - 135
-    : (r.detents === 2 ? 90 : r.detents === 3 ? 120 : 260) * r.value;
+    : (r.detents === 2 ? 90 : r.detents === 3 ? 120 : r.detents === 4 ? 270 : 260) * r.value;
 }
 function instrument(m, mode) {
   const dark = m.id === "M03";
@@ -129,6 +129,7 @@ function buildPanel() {
       el.querySelector(".tag").onclick = () => stepDial(i);
       el.oncontextmenu = (e) => {
         e.preventDefault();
+        if (current?.source === "watch") return;
         openTools("Selectors", el.id);
       };
       document.querySelectorAll(".bank")[row].append(el);
@@ -145,7 +146,7 @@ function bindDial(el, index) {
   const master = index < 0;
   const read = () => (master ? audio.volume / 100 : current.rotaries[index].value);
   const step = () => (master ? 0.01 : 1 / ((current.rotaries[index].detents || 101) - 1));
-  const blocked = () => !master && (!current || current.paused || current.source === "physical");
+  const blocked = () => !master && (!current || current.paused || current.source !== "virtual");
   const change = (v) => {
     if (blocked()) return;
     if (master) changeVolume(Math.round(clamp(v) * 100));
@@ -211,7 +212,7 @@ function bindDial(el, index) {
   );
 }
 function stepDial(index) {
-  if (current && !current.paused && current.source !== "physical") command("switch", index + 1);
+  if (current?.source === "virtual" && !current.paused) command("switch", index + 1);
 }
 function positionText(r, pos) {
   if (r.role === "unused") return pos === "Left or Right" ? "Middle" : pos;
@@ -219,13 +220,17 @@ function positionText(r, pos) {
   return pos === "Up" ? "On" : "Off";
 }
 function paintPanel(s, previous) {
+  const watch = s.source === "watch";
+  for (const el of document.querySelectorAll(".meter, .lamp")) el.disabled = watch;
   s.rotaries.forEach((r, i) => {
     const node = $("#" + r.id),
       knob = node.querySelector(".dial");
     const role = r.role === "unused" ? "" : roleNames[r.role],
       pos = positionText(r, s.positions[i]);
-    if (previous?.rotaries[i].detents !== r.detents)
+    if (watch) return paintChannel(node, knob, s, i);
+    if (previous?.source === "watch" || previous?.rotaries[i].detents !== r.detents)
       knob.querySelector(".scale").innerHTML = tickmarks(r.detents);
+    text(node.querySelector("small"), r.id);
     const selected = s.active === i + 1,
       fixed = s.paused || s.source === "physical";
     node.classList.toggle("target", selected);
@@ -241,6 +246,8 @@ function paintPanel(s, previous) {
     const node = $("#" + l.id);
     node.style.setProperty("--light", l.lit ? l.brightness / 100 : 0);
     node.classList.toggle("blinking", l.blinking);
+    node.classList.toggle("unreported", watch && !l.report);
+    if (watch) return label(node, l.id + " · " + (l.report ? "Reported " + l.report : "No lamp telemetry"));
     label(
       node,
       `${l.id} · ${lampNames[i]} · ${l.blinking ? "Blinking" : l.lit ? "On" : "Off"} · ${l.brightness}%`,

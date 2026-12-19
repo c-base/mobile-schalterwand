@@ -5,6 +5,7 @@ import time
 USB_ID = (0x2341, 0x0043)
 BAUD = 115200
 POSITION = re.compile(rb"SW([1-9]|1[0-2]): (Up|Down|Left or Right|Invalid)")
+STATE = re.compile(rb"UD1 STATE ([-?01PB]{8}) ([01]) ([01]{4})")
 POSITIONS = {"Up", "Down", "Left or Right"}
 
 
@@ -36,12 +37,18 @@ class Decoder:
         self.tail = b""
         self.bad_lines = 0
 
-    def feed(self, chunk):
+    def lines(self, chunk):
         *lines, self.tail = (self.tail + chunk).split(b"\n")
         if len(self.tail) > 64:
             self.tail = b"!"  # Reject until the next separator.
         for line in lines:
-            match = POSITION.fullmatch(line.removesuffix(b"\r"))
+            yield line.removesuffix(b"\r")
+
+    def feed(self, chunk):
+        for line in self.lines(chunk):
+            if STATE.fullmatch(line):
+                continue  # Heartbeats can occur between any two SW records.
+            match = POSITION.fullmatch(line)
             if match:
                 yield int(match[1]), match[2].decode("ascii")
             else:
