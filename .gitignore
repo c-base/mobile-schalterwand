@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.idea/
+audio/.cache/
+config/panel_profile.json
+config/audio_output.json
+config/*.tmp
+.pytest_cache/
+dist/
+/backups/

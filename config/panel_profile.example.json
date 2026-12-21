@@ -1,0 +1,60 @@
+{
+  "schema_version": 0,
+  "status": "UNBOUND_TEMPLATE_NOT_HARDWARE_CONFIG",
+  "controller": {
+    "model": null,
+    "protocol": null,
+    "endpoint": null,
+    "firmware_version": null,
+    "documentation": null,
+    "backup": null
+  },
+  "authorization": {
+    "owner_confirmed_low_voltage_interface": false,
+    "owner_confirmed_output_constraints": false,
+    "allowed_output_ids": [],
+    "firmware_changes_authorized": false
+  },
+  "inputs": [],
+  "outputs": [],
+  "logical_bindings": {},
+  "audio": {
+    "device": null,
+    "asset_root": null,
+    "master_gain_initial": 0.12,
+    "operator_mute_required": true
+  },
+  "input_schema_example": {
+    "id": "EXAMPLE_NOT_BOUND",
+    "label": "RESERVE BUS",
+    "location": {
+      "row": null,
+      "col": null
+    },
+    "kind": "toggle",
+    "address": null,
+    "observed_raw_values": {},
+    "debounce_ms": 30,
+    "calibration": null,
+    "initial_snapshot_supported": null,
+    "role": null,
+    "verified": false
+  },
+  "output_schema_example": {
+    "id": "EXAMPLE_NOT_BOUND",
+    "label": "RESERVE STATUS",
+    "kind": "lamp",
+    "address": null,
+    "supported_modes": [],
+    "permitted_range": null,
+    "safe_idle": null,
+    "rate_limit_hz": null,
+    "verified": false,
+    "owner_approved": false
+  },
+  "notes": [
+    "No real addresses or bindings are defined. Fill only from documented interfaces and owner-confirmed tests.",
+    "Never send output using example ids or guess commands. Unknown values remain null.",
+    "Sample gain is a software starting fraction, not a measured physical sound level; operator must verify room volume."
+  ]
+}

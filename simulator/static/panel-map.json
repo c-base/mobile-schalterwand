@@ -1,0 +1,49 @@
+{
+  "format": "unter-druck-display-1",
+  "source": "Physical panel 2026-12-19. Lamp sequence checked by webcam and switch order by individual turns. No output authority.",
+  "controller": {"model": "Arduino Uno R3", "usb": "2341:0043", "baud": 115200, "framing": "8N1"},
+  "audio": {"host": "Raspberry Pi 4", "output": "3.5 mm stereo", "power": "USB", "channelOrderVerified": false},
+  "rowsFromFront": [
+    ["SPK_L", "M01", "M02", "M03", "M04", "SPK_R"],
+    ["R01", "R02", "R03", "R04"],
+    ["L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08"],
+    ["R05", "R06", "R07", "R08"],
+    ["R09", "R10", "R11", "R12"]
+  ],
+  "instruments": {"M01":"unwired", "M02":"unwired", "M03":"unwired", "M04":"unwired"},
+  "legacyContacts": {
+    "SW1":"Y1 Br1 BL4", "SW2":"Y2 Br2 BL4", "SW3":"Y2 Br2 BL3", "SW4":"Y1 Br1 BL3",
+    "SW5":"Y1 Br1 BL1", "SW6":"Y2 Br2 BL1", "SW7":"Y2 Br2 BL2", "SW8":"Y1 Br1 BL2",
+    "SW9":"Y3 Br3 BL1", "SW10":"Y3 Br3 BL4", "SW11":"Y3 Br3 BL3", "SW12":"Y3 Br3 BL2"
+  },
+  "mechanicalRotation": "Four positions, clockwise and counterclockwise (owner confirmed)",
+  "contactPatterns": {
+    "standard": {"Up":"12", "Down":"6", "Left or Right":"3 / 9"},
+    "reversed": {"Up":"6", "Down":"12", "Left or Right":"3 / 9"},
+    "middle": {"Up":"9", "Down":"6", "Left or Right":"12 / 3"}
+  },
+  "rotaries": {
+    "R01": {"sw":4, "detents":4, "pattern":"standard"},
+    "R02": {"sw":3, "detents":4, "pattern":"standard"},
+    "R03": {"sw":2, "detents":4, "pattern":"standard"},
+    "R04": {"sw":1, "detents":4, "pattern":"reversed"},
+    "R05": {"sw":8, "detents":4, "pattern":"middle"},
+    "R06": {"sw":7, "detents":4, "pattern":"middle"},
+    "R07": {"sw":6, "detents":4, "pattern":"middle"},
+    "R08": {"sw":5, "detents":4, "pattern":"middle"},
+    "R09": {"sw":12, "detents":4, "pattern":"standard"},
+    "R10": {"sw":11, "detents":4, "pattern":"standard"},
+    "R11": {"sw":10, "detents":4, "pattern":"standard"},
+    "R12": {"sw":9, "detents":4, "pattern":"standard"}
+  },
+  "lamps": {
+    "L01": {"lens":"yellow", "channel":8},
+    "L02": {"lens":"yellow", "channel":7},
+    "L03": {"lens":"red", "channel":6},
+    "L04": {"lens":"red", "channel":5},
+    "L05": {"lens":"red", "channel":4},
+    "L06": {"lens":"red", "channel":3},
+    "L07": {"lens":"yellow", "channel":2},
+    "L08": {"lens":"red", "channel":1}
+  }
+}

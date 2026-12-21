@@ -1,0 +1,141 @@
+{
+  "schema_version": 0,
+  "status": "DESIGN_TEMPLATE_NOT_EXECUTABLE",
+  "id": "01_blackout",
+  "title": "Blackout",
+  "difficulty": "standard",
+  "seed": 2187,
+  "required_roles": [
+    "start",
+    "reserve_bus",
+    "drive_isolate",
+    "thermal_trim"
+  ],
+  "optional_roles": [
+    "ack_repeat",
+    "verify",
+    "abort",
+    "diagnostic",
+    "load_shed"
+  ],
+  "fallbacks": {
+    "verify": "announced multiplexed start button",
+    "reduced": {
+      "requires": [
+        "start",
+        "reserve_bus",
+        "drive_isolate"
+      ],
+      "auto_trim": 60,
+      "auto_verify": true
+    }
+  },
+  "initial": {
+    "power": 45,
+    "core_strain": 62,
+    "reserve_capacity": 100,
+    "reserve_bus": false,
+    "drive_isolate": false,
+    "thermal_trim": 20
+  },
+  "timing_s": {
+    "orientation": 20,
+    "deadline": 180,
+    "reserve_dwell": 2,
+    "isolate_dwell": 2,
+    "regulate_dwell": 3,
+    "verify_dwell": 5,
+    "hint_interval": 12,
+    "initial_hint_after": 10
+  },
+  "parameters": {
+    "power_target_reserve": 78,
+    "power_target_isolated": 18,
+    "power_target_connected": 45,
+    "power_slew_per_s": 12,
+    "power_healthy": 60,
+    "power_milestone": 65,
+    "thermal_band_min": 45,
+    "thermal_band_max": 75,
+    "strain_goal": 35,
+    "strain_fail": 100,
+    "strain_rise_connected": 0.22,
+    "strain_extra_low_power_connected": 0.1,
+    "strain_trim_relief_connected": 0.08,
+    "strain_recovery_isolated": 0.85,
+    "strain_rise_isolated_outside_band": 0.04,
+    "strain_rise_isolated_low_power": 0.2,
+    "strain_extra_high_trim": 0.15,
+    "reserve_drain_base": 0.12,
+    "reserve_drain_extra_high_trim": 0.14,
+    "reserve_drain_extra_connected": 0.08,
+    "reserve_min_verify": 15
+  },
+  "milestones": [
+    {
+      "id": "transfer",
+      "conditions": [
+        "reserve_bus == true",
+        "power >= 65"
+      ],
+      "dwell_s": 2,
+      "dialogue": "D110",
+      "success_dialogue": "D111",
+      "cue": "aux_spinup"
+    },
+    {
+      "id": "isolate",
+      "conditions": [
+        "reserve_bus == true",
+        "drive_isolate == true",
+        "power >= 60"
+      ],
+      "dwell_s": 2,
+      "dialogue": "D120",
+      "success_dialogue": "D121",
+      "cue": "drive_spindown"
+    },
+    {
+      "id": "regulate",
+      "conditions": [
+        "reserve_bus == true",
+        "drive_isolate == true",
+        "power >= 65",
+        "thermal_trim >= 45",
+        "thermal_trim <= 75",
+        "core_strain <= 35"
+      ],
+      "dwell_s": 3,
+      "dialogue": "D130",
+      "success_dialogue": "D140",
+      "cue": "thermal_loop"
+    },
+    {
+      "id": "verify",
+      "conditions": [
+        "regulate_currently_valid",
+        "reserve_capacity >= 15"
+      ],
+      "requires_action": "verify",
+      "dwell_s": 5,
+      "dialogue": "D141",
+      "success_dialogue": "D200",
+      "cue": "verified"
+    }
+  ],
+  "failure": {
+    "conditions_any": [
+      "core_strain >= 100",
+      "deadline_elapsed"
+    ],
+    "priority": "beats_simultaneous_win",
+    "dialogue": "D210",
+    "cue": "fail_decay"
+  },
+  "notes": [
+    "Condition strings are design notation, not evaluated code. Implement whitelisted predicates in the game engine.",
+    "Use verified physical switch snapshots; never assume the initial logical values physically exist.",
+    "Require current stage conditions even if already-completed milestone regresses.",
+    "No real reactor/ship operating procedure is modeled."
+  ]
+}
